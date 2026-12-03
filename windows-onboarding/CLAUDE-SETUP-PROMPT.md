@@ -55,10 +55,8 @@ its settings). Wait for me. Then run `kp register-house`, `kb doctor` and `kp do
 and tell me in plain words whether everything is OK. If something has a red ✗, use the
 troubleshooting tables in the two docs to fix it.
 
-Step 5. My details. If `git config --global user.email` prints nothing, ask me for the
-name and email to put on my commits and set both with `git config --global` (saving a
-release fails without them). Then the title block (optional): ask me for my company
-name, and whether I have a drawing-sheet file (.kicad_wks). Explain that KiCad sets
+Step 5. Title block (optional). Ask me for my company name, and whether I have a
+drawing-sheet file (.kicad_wks). Explain that KiCad sets
 these per project under File > Page Settings, and that I'll do it when I make a board.
 
 Step 6. Shared design blocks. Walk me through registering
