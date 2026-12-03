@@ -50,7 +50,7 @@ def erc_report(sch: str | Path) -> str:
         ["kicad-cli", "sch", "erc", "--severity-error", "--output", rpt, str(sch)],
         capture_output=True, text=True,
     )
-    text = Path(rpt).read_text()
+    text = Path(rpt).read_text(encoding="utf-8")
     Path(rpt).unlink(missing_ok=True)
     return text
 
@@ -114,7 +114,7 @@ def drc_json(pcb: str | Path) -> dict:
         capture_output=True, text=True,
     )
     try:
-        data = json.loads(Path(out).read_text())
+        data = json.loads(Path(out).read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         raise KicadCliError(f"DRC produced no parseable report:\n{r.stderr.strip()}")
     finally:
@@ -246,7 +246,7 @@ def export_pcb_layer_svg(pcb: str | Path, layer: str, color: str | None = None) 
         capture_output=True, text=True,
     )
     try:
-        text = Path(out).read_text()
+        text = Path(out).read_text(encoding="utf-8")
     except OSError:
         raise KicadCliError(f"PCB layer SVG export failed ({layer}):\n{r.stderr.strip()}")
     finally:

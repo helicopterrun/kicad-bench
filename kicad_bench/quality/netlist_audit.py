@@ -102,7 +102,7 @@ def emit_baseline(sch: Path, dest: Path) -> int:
     baseline = {n: len(counts[n]) for n in sorted(counts)
                 if n and not n.startswith("unconnected-")}
     dest.parent.mkdir(parents=True, exist_ok=True)
-    dest.write_text(json.dumps(baseline, indent=2) + "\n")
+    dest.write_text(json.dumps(baseline, indent=2) + "\n", encoding="utf-8")
     print(f"✓ wrote baseline of {len(baseline)} nets -> {dest}")
     print("  point contracts.expected_nets at this file to make the audit assert.")
     return 0
@@ -126,7 +126,7 @@ def run(args) -> int:
                 file_counts = None  # diff is best-effort; presence audit still runs
         expect = cfg.expected_nets
         if args.expect:
-            expect = json.loads(Path(args.expect).read_text())
+            expect = json.loads(Path(args.expect).read_text(encoding="utf-8"))
         res = audit_live(live_nets, expect, file_counts)
         return render_and_exit(res)
 
@@ -144,7 +144,7 @@ def run(args) -> int:
             sys.exit(f"error: {e}")
     expect = cfg.expected_nets
     if args.expect:
-        expect = json.loads(Path(args.expect).read_text())
+        expect = json.loads(Path(args.expect).read_text(encoding="utf-8"))
     try:
         res = audit(Path(sch), expect)
     except cli.KicadCliError as e:

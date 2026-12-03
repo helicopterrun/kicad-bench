@@ -21,7 +21,7 @@ def _write(index_dir: Path, mpns, **over):
             "package": None, "pins": [], "abs_max": [], "recommended": [],
             "spec": {}, "source_pages": {}}
     data.update(over)
-    (index_dir / conspec.FILENAME).write_text(json.dumps(data))
+    (index_dir / conspec.FILENAME).write_text(json.dumps(data), encoding="utf-8")
     return data
 
 
@@ -136,7 +136,7 @@ def test_lcsc_bridge_expands_slug_parts(monkeypatch, tmp_path):
     g = graphmod.build_from(
         {"N1": ["C103.1"]}, {("C103", "1"): "N1"},
         [{"reference": "C103", "value": "220nF", "mpn": "CL05B224KO5NNNC"}])
-    bom_file = tmp_path / "bom.xlsx"; bom_file.write_text("x")
+    bom_file = tmp_path / "bom.xlsx"; bom_file.write_text("x", encoding="utf-8")
     cfg = SimpleNamespace(bom=bom_file, root=tmp_path, root_sch=None, raw={})
 
     lm = cmod._lcsc_to_mpns(cfg, g)

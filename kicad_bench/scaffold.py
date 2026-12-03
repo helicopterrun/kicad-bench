@@ -222,22 +222,22 @@ def scaffold_product(parent: Path, product: str, boards: list[str]) -> Path:
             (root / "hardware" / b / sub).mkdir(parents=True, exist_ok=True)
             (root / "hardware" / b / sub / ".gitkeep").touch()
 
-    (root / "README.md").write_text(_readme(product, boards))
-    (root / "CHANGELOG.md").write_text(_CHANGELOG)
-    (root / "docs" / "architecture.md").write_text(_architecture(product, boards))
-    (root / "docs" / "requirements.md").write_text(_REQUIREMENTS)
-    (root / ".gitignore").write_text(_GITIGNORE)
-    (root / "kicad-bench.toml").write_text(_kicad_bench_toml(product, boards))
-    (root / "approved_parts.csv").write_text(_APPROVED_PARTS_CSV)
+    (root / "README.md").write_text(_readme(product, boards), encoding="utf-8")
+    (root / "CHANGELOG.md").write_text(_CHANGELOG, encoding="utf-8")
+    (root / "docs" / "architecture.md").write_text(_architecture(product, boards), encoding="utf-8")
+    (root / "docs" / "requirements.md").write_text(_REQUIREMENTS, encoding="utf-8")
+    (root / ".gitignore").write_text(_GITIGNORE, encoding="utf-8")
+    (root / "kicad-bench.toml").write_text(_kicad_bench_toml(product, boards), encoding="utf-8")
+    (root / "approved_parts.csv").write_text(_APPROVED_PARTS_CSV, encoding="utf-8")
     for b in boards:
-        (root / "hardware" / b / "README.md").write_text(_board_readme(b))
+        (root / "hardware" / b / "README.md").write_text(_board_readme(b), encoding="utf-8")
 
     # CI: run the kb gates per board on push/PR, freeze on a v* tag.
     ci = _TEMPLATES / "hardware-ci.yml"
     if ci.exists():
         wf = root / ".github" / "workflows"
         wf.mkdir(parents=True, exist_ok=True)
-        (wf / "hardware-ci.yml").write_text(ci.read_text())
+        (wf / "hardware-ci.yml").write_text(ci.read_text(), encoding="utf-8")
 
     return root
 

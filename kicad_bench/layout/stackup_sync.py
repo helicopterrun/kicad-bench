@@ -34,7 +34,7 @@ def _current_settings(cfg: cfgmod.Config) -> dict[str, str]:
     if not pro:
         return out
     try:
-        data = json.loads(pro.read_text())
+        data = json.loads(pro.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return out
     rules = (data.get("board", {}).get("design_settings", {}).get("rules", {}))
@@ -49,7 +49,7 @@ def build(cfg: cfgmod.Config) -> tuple[Result, str]:
     res = Result("Stackup sync")
     if not cfg.fab_config or not cfg.fab_config.exists():
         sys.exit("error: fab.config (design-rules JSON) not configured or missing")
-    fab = json.loads(cfg.fab_config.read_text())
+    fab = json.loads(cfg.fab_config.read_text(encoding="utf-8"))
     fab_min = fab.get("fab_min", {})
 
     recommended = {
@@ -109,7 +109,7 @@ def run(args) -> int:
         out_dir = cfg.root / "output"
         out_dir.mkdir(parents=True, exist_ok=True)
         dest = out_dir / "board_setup_guide.md"
-        dest.write_text(guide)
+        dest.write_text(guide, encoding="utf-8")
         print(style.dim(f"  wrote {dest}"))
     return 0
 

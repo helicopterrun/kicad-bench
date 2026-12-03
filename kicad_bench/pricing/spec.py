@@ -41,7 +41,7 @@ class PriceSpec:
 def _fab_json(cfg: cfgmod.Config) -> dict:
     if cfg.fab_config and cfg.fab_config.exists():
         try:
-            return json.loads(cfg.fab_config.read_text())
+            return json.loads(cfg.fab_config.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return {}
     return {}

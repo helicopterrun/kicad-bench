@@ -29,7 +29,7 @@ BOARD = """\
 
 def parse(tmp_path, text=BOARD):
     p = tmp_path / "b.kicad_pcb"
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")
     return pcbgeom.parse(p)
 
 
@@ -101,7 +101,7 @@ def test_match_nets_and_leaf(tmp_path):
 
 def test_iter_track_spans_offsets_enable_surgical_edit(tmp_path):
     b = parse(tmp_path)
-    text = (tmp_path / "b.kicad_pcb").read_text()
+    text = (tmp_path / "b.kicad_pcb").read_text(encoding="utf-8")
     spans = [s for s in pcbgeom.iter_track_spans(text) if s.net == "/B" and s.width == 0.15]
     assert len(spans) == 1
     s, e = spans[0].width_span

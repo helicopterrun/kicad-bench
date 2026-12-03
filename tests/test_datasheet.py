@@ -17,7 +17,7 @@ from kicad_bench.core import config as cfgmod, schparse
 
 
 def _cfg(tmp_path: Path, toml: str = "[project]\nroot = \".\"\n") -> cfgmod.Config:
-    (tmp_path / "kicad-bench.toml").write_text(toml)
+    (tmp_path / "kicad-bench.toml").write_text(toml, encoding="utf-8")
     return cfgmod.load(tmp_path / "kicad-bench.toml")
 
 
@@ -44,7 +44,7 @@ def test_resolve_url_unknown_is_informational(tmp_path):
 # -- %PDF magic-byte gate -------------------------------------------------
 def test_download_rejects_non_pdf(tmp_path):
     html = tmp_path / "page.html"
-    html.write_text("<html>not a pdf</html>")
+    html.write_text("<html>not a pdf</html>", encoding="utf-8")
     with pytest.raises(ValueError, match="not a PDF"):
         ds._download(html.as_uri(), tmp_path / "out.pdf", tmp_path)
 
@@ -154,7 +154,7 @@ def test_datasheet_fields_pairs_value_to_url(tmp_path):
     (property "Reference" "U1" (id 0))
     (property "Value" "TPS65150" (id 1))
     (property "Datasheet" "https://ti.com/tps65150.pdf" (id 3))))
-""")
+""", encoding="utf-8")
     fields = schparse.datasheet_fields([sch])
     assert fields == {"TPS65150": "https://ti.com/tps65150.pdf"}   # "~" placeholder dropped
 
@@ -167,7 +167,7 @@ def test_registry_roundtrip(tmp_path):
     ds._save_registry(tmp_path, reg)
     assert ds._load_registry(tmp_path)["parts"]["U1"]["source_url"] == "http://x/y.pdf"
     # the index root self-gitignores figures + scratch
-    gi = (tmp_path / ds.INDEX_DIRNAME / ".gitignore").read_text()
+    gi = (tmp_path / ds.INDEX_DIRNAME / ".gitignore").read_text(encoding="utf-8")
     assert "*/figures/" in gi and ".tmp/" in gi
 
 
@@ -232,7 +232,7 @@ def test_ingest_end_to_end_and_idempotent(tmp_path):
     idir = ds._index_dir(root, pdf)
     assert (idir / "text" / "p002.txt").exists()
     assert (idir / "figures" / "pinout-LQFP48.png").exists()
-    assert json.loads((idir / "index.json").read_text())["sha256"] == man["sha256"]
+    assert json.loads((idir / "index.json").read_text(encoding="utf-8"))["sha256"] == man["sha256"]
     # second ingest is a no-op (unchanged sha + tool_version)
     assert ds._ingest_one(pdf, root)["status"] == "skipped"
     # --force re-runs

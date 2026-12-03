@@ -132,7 +132,7 @@ def _write_fp_lib_table(dest_dir: Path) -> list[str]:
             f'\t(lib (name "{name}")(type "KiCad")(uri "${{KIPRJMOD}}/{rel}")'
             f'(options "")(descr "Project {name}"))')
     lines.append(")\n")
-    (dest_dir / "fp-lib-table").write_text("\n".join(lines))
+    (dest_dir / "fp-lib-table").write_text("\n".join(lines), encoding="utf-8")
     return names
 
 
@@ -146,7 +146,7 @@ def _version_guard(template_dir: Path) -> str | None:
     """Warn if the template's KiCad generator major differs from the installed kicad-cli."""
     pcb = template_dir / f"{_template_basename(template_dir)}.kicad_pcb"
     try:
-        head = pcb.read_text()[:2000]
+        head = pcb.read_text(encoding="utf-8")[:2000]
     except OSError:
         return None
     m = re.search(r'\(generator_version "([^"]+)"', head)
@@ -205,7 +205,7 @@ def instantiate_template(template_dir: Path | str, dest_dir: Path | str,
     patchers = {".kicad_pro": _patch_pro, ".kicad_sch": _patch_sch, ".kicad_pcb": _patch_pcb}
     for ext, patch in patchers.items():
         src = template_dir / f"{old}{ext}"
-        (dest_dir / f"{board_name}{ext}").write_text(patch(src.read_text(), old, board_name))
+        (dest_dir / f"{board_name}{ext}").write_text(patch(src.read_text(), old, board_name), encoding="utf-8")
         result["files"].append(f"{board_name}{ext}")
 
     src_lib = template_dir / "lib"

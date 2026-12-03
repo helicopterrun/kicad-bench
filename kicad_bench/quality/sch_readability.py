@@ -129,7 +129,7 @@ def _positions(root, tag):
 def audit(path: Path, strict: bool = False) -> Result:
     res = Result("Sheet readability (rules)" + (" — strict" if strict else ""))
     emit = res.error if strict else res.warn
-    root = parse_sexpr(Path(path).read_text())
+    root = parse_sexpr(Path(path).read_text(encoding="utf-8"))
 
     paper = _first(root, "paper")
     pname = paper[1] if paper and len(paper) > 1 else "B"

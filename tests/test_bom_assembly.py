@@ -46,7 +46,7 @@ PCB = """\
 
 def parse(tmp_path, text=PCB):
     p = tmp_path / "b.kicad_pcb"
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")
     return pcbgeom.parse(p)
 
 
@@ -212,7 +212,7 @@ def _make_bom(path, rows):
 
 
 def _cfg(tmp_path):
-    (tmp_path / "b.kicad_pcb").write_text(PCB)
+    (tmp_path / "b.kicad_pcb").write_text(PCB, encoding="utf-8")
     bom = tmp_path / "bom.xlsx"
     _make_bom(bom, [
         ["10k", "R1", "R_0402", "C25744", "Power", 1, "Confirmed"],
@@ -236,7 +236,7 @@ def test_build_joins_and_flags(tmp_path):
 
 
 def test_build_surfaces_bom_vs_pcb_value_mismatch(tmp_path):
-    (tmp_path / "b.kicad_pcb").write_text(PCB)
+    (tmp_path / "b.kicad_pcb").write_text(PCB, encoding="utf-8")
     bom = tmp_path / "bom.xlsx"
     _make_bom(bom, [["4.7k", "R1", "R_0402", "C1", "P", 1, "Confirmed"]])  # PCB says 10k
     cfg = Config(path=tmp_path / "x.toml", root=tmp_path,

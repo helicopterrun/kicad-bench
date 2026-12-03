@@ -187,7 +187,7 @@ def audit(libs: list[Path], strict: bool = False) -> Result:
     n_sym = 0
     for lib in libs:
         try:
-            root = parse_sexpr(Path(lib).read_text())
+            root = parse_sexpr(Path(lib).read_text(encoding="utf-8"))
         except Exception as e:  # noqa: BLE001
             res.error(f"{Path(lib).name}: parse failed: {e}", str(lib))
             continue

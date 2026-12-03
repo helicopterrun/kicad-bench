@@ -29,7 +29,7 @@ _LABELS = re.compile(r'\((?:label|global_label|hierarchical_label)\s+"([^"]+)"')
 
 
 def _sheet_labels(sch: Path) -> set[str]:
-    return {m.lstrip("/") for m in _LABELS.findall(sch.read_text())}
+    return {m.lstrip("/") for m in _LABELS.findall(sch.read_text(encoding="utf-8"))}
 
 
 def review(sch: Path, cfg: cfgmod.Config, block: str | None) -> Result:

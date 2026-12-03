@@ -39,7 +39,7 @@ def patch_paper(text: str, paper: str = "B") -> str:
 def patch_file(path: str | Path, paper: str | None = "B") -> None:
     """Post-patch a freshly written .kicad_sch/.kicad_pcb in place."""
     p = Path(path)
-    text = patch_version(p.read_text())
+    text = patch_version(p.read_text(encoding="utf-8"))
     if paper is not None:
         text = patch_paper(text, paper)
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")

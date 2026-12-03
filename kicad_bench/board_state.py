@@ -93,7 +93,7 @@ class BoardState:
         if self.cache is not None:
             return
         try:
-            rec = json.loads(self._audit_disk().read_text())
+            rec = json.loads(self._audit_disk().read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return
         if isinstance(rec, dict) and rec.get("data") is not None:
@@ -105,9 +105,9 @@ class BoardState:
         try:
             if not d.exists():
                 d.mkdir(parents=True, exist_ok=True)
-                (d / ".gitignore").write_text("*\n")     # never committed
+                (d / ".gitignore").write_text("*\n", encoding="utf-8")     # never committed
             tmp = d / "result.json.tmp"
-            tmp.write_text(json.dumps({"sig": sig, "data": data}))
+            tmp.write_text(json.dumps({"sig": sig, "data": data}), encoding="utf-8")
             tmp.replace(self._audit_disk())
         except OSError:
             pass
@@ -202,7 +202,7 @@ class BoardState:
             f = top / "output" / "ksir_last_diff.txt"
             if f.exists():
                 age = time.time() - f.stat().st_mtime
-                last_diff = f.read_text()[:20000]
+                last_diff = f.read_text(encoding="utf-8")[:20000]
                 last_diff = f"# written {int(age // 60)} min ago\n{last_diff}"
         except Exception:  # noqa: BLE001
             pass
@@ -308,7 +308,7 @@ class BoardState:
             cache.mkdir(parents=True, exist_ok=True)
             gi = cache / ".gitignore"
             if not gi.exists():
-                gi.write_text("*\n")        # regenerable; never committed
+                gi.write_text("*\n", encoding="utf-8")        # regenerable; never committed
             tmp_out = cache / f".tmp-{key}"
             tmp_out.write_bytes(svg)
             tmp_out.replace(hit)            # atomic, like the datasheet page cache
@@ -335,7 +335,7 @@ class BoardState:
         if not p.is_file():
             return {"status": "none"}
         try:
-            rec = json.loads(p.read_text())
+            rec = json.loads(p.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return {"status": "error", "error": "unreadable review.json"}
         fresh = abs(rec.get("sch_mtime", 0) - self.sch_mtime()) < 1e-6
@@ -528,7 +528,7 @@ class BoardState:
             return pages
         full = dsmod._index_dir(self.cfg.root, pdf) / "text" / "full.txt"
         if full.is_file():
-            pages = full.read_text().split("\f")
+            pages = full.read_text(encoding="utf-8").split("\f")
         elif shutil.which("pdftotext"):
             pages = dsmod._page_texts(pdf)
         else:

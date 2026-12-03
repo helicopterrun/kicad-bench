@@ -20,7 +20,7 @@ _RECT_PCB = """
 
 def test_bbox_rectangle(tmp_path):
     p = tmp_path / "b.kicad_pcb"
-    p.write_text(_RECT_PCB)
+    p.write_text(_RECT_PCB, encoding="utf-8")
     bb = geom.board_outline_bbox(p)
     assert bb is not None
     assert bb.w_mm == 150 and bb.h_mm == 75          # ignores the silk line
@@ -29,7 +29,7 @@ def test_bbox_rectangle(tmp_path):
 
 def test_bbox_none_when_no_outline(tmp_path):
     p = tmp_path / "b.kicad_pcb"
-    p.write_text('(kicad_pcb (gr_line (start 0 0) (end 1 1) (layer "F.SilkS")))')
+    p.write_text('(kicad_pcb (gr_line (start 0 0) (end 1 1) (layer "F.SilkS")))', encoding="utf-8")
     assert geom.board_outline_bbox(p) is None
 
 

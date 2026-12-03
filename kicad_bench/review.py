@@ -94,7 +94,7 @@ class DatasheetLibrary:
                 if not ij.is_file() or d.name in self.dirs:
                     continue
                 try:
-                    self.manifests[d.name] = json.loads(ij.read_text())
+                    self.manifests[d.name] = json.loads(ij.read_text(encoding="utf-8"))
                     self.dirs[d.name] = d
                 except (OSError, json.JSONDecodeError):
                     continue
@@ -116,7 +116,7 @@ class DatasheetLibrary:
         full = d / "text" / "full.txt"
         if not full.is_file():
             return None
-        pages = full.read_text(errors="replace").split("\f")
+        pages = full.read_text(errors="replace", encoding="utf-8").split("\f")
         if not 1 <= page <= len(pages):
             return None
         return pages[page - 1]
@@ -509,7 +509,7 @@ def _finish(cfg: cfgmod.Config, ics: list[dict], model: str | None) -> dict:
     out_path = Path(cfg.root) / ".cockpit" / "review.json"
     if out_path.is_file():
         try:
-            prev = json.loads(out_path.read_text())
+            prev = json.loads(out_path.read_text(encoding="utf-8"))
             reviewed = {ic["ref"] for ic in ics}
             ics = ics + [ic for ic in prev.get("ics", [])
                          if ic.get("ref") not in reviewed]
@@ -530,7 +530,7 @@ def _finish(cfg: cfgmod.Config, ics: list[dict], model: str | None) -> dict:
         "ics": ics,
     }
     out_path.parent.mkdir(exist_ok=True)
-    out_path.write_text(json.dumps(report, indent=2) + "\n")
+    out_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     return report
 
 
@@ -585,7 +585,7 @@ def review_component_claude_code(cfg: cfgmod.Config, ref: str, prompt: str,
             "args": ["-m", "kicad_bench.review_mcp",
                      "--config", str(cfg.path), "--ref", ref,
                      "--out", str(out)],
-        }}}))
+        }}}), encoding="utf-8")
         proc = subprocess.run(_claude_cmd(mcp_cfg, model), input=prompt,
                               capture_output=True, text=True,
                               cwd=cfg.root, timeout=CLAUDE_TIMEOUT)
@@ -597,7 +597,7 @@ def review_component_claude_code(cfg: cfgmod.Config, ref: str, prompt: str,
         state = None
         if out.is_file():
             try:
-                state = json.loads(out.read_text())
+                state = json.loads(out.read_text(encoding="utf-8"))
             except (OSError, json.JSONDecodeError):
                 pass
         if state is None and proc.returncode != 0:

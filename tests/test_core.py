@@ -10,7 +10,7 @@ from kicad_bench.core import kicad10, schparse
 
 def write(tmp_path: Path, name: str, text: str) -> Path:
     p = tmp_path / name
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")
     return p
 
 

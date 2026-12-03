@@ -42,7 +42,7 @@ class FakeBackend:
     def export(self, cfg, out_dir, artifacts=fab.FULL):
         self.calls.append((cfg.active_board, Path(out_dir), artifacts))
         out_dir.mkdir(parents=True, exist_ok=True)
-        (out_dir / "gerbers.zip").write_text("stub")
+        (out_dir / "gerbers.zip").write_text("stub", encoding="utf-8")
         res = Result("fab")
         res.ok("gerbers")
         return res
@@ -93,11 +93,11 @@ def test_kibot_config_resolution(tmp_path):
     conf, is_starter = kb._resolve_config(_kibot_cfg(tmp_path))
     assert is_starter and conf.name == "kibot.yaml"
     # product-root .kibot.yaml wins over the starter
-    (tmp_path / ".kibot.yaml").write_text("kibot: {version: 1}")
+    (tmp_path / ".kibot.yaml").write_text("kibot: {version: 1}", encoding="utf-8")
     conf, is_starter = kb._resolve_config(_kibot_cfg(tmp_path))
     assert not is_starter and conf == tmp_path / ".kibot.yaml"
     # explicit [fab].kibot_config override wins over both
-    (tmp_path / "custom.yaml").write_text("kibot: {version: 1}")
+    (tmp_path / "custom.yaml").write_text("kibot: {version: 1}", encoding="utf-8")
     conf, is_starter = kb._resolve_config(_kibot_cfg(tmp_path, kibot_config="custom.yaml"))
     assert not is_starter and conf == tmp_path / "custom.yaml"
 
@@ -203,7 +203,7 @@ def test_run_no_git_exports_despite_existing_tag(tmp_path, monkeypatch):
     # tag/clean preconditions and the commit/tag, but still gates + exports.
     root, cfg = make_repo(tmp_path, ["b1"])
     _git(root, "tag", "v1.0")
-    (root / "README.md").write_text("dirty too")        # also dirty — must be ignored
+    (root / "README.md").write_text("dirty too", encoding="utf-8")        # also dirty — must be ignored
     monkeypatch.setattr(release_prep, "readiness", _ready)
     backend = FakeBackend()
     monkeypatch.setattr(fab, "get_backend", lambda name: backend)
@@ -260,7 +260,7 @@ def test_run_refuses_existing_tag(tmp_path, monkeypatch):
 
 def test_run_refuses_dirty_tree(tmp_path, monkeypatch):
     root, cfg = make_repo(tmp_path, ["b1"])
-    (root / "README.md").write_text("dirty change")      # modify a tracked file
+    (root / "README.md").write_text("dirty change", encoding="utf-8")      # modify a tracked file
     monkeypatch.setattr(cfgmod, "load_or_exit", lambda *a, **k: cfg)
     with pytest.raises(SystemExit):
         release_freeze.run(_args("v1.0"))

@@ -26,11 +26,11 @@ def test_scaffold_tree_and_seed_files(tmp_path):
               "hardware/main-board/README.md", ".github/workflows/hardware-ci.yml"):
         assert (root / f).is_file()
     # CI drives the kb gates
-    assert "kb approved-parts" in (root / ".github/workflows/hardware-ci.yml").read_text()
+    assert "kb approved-parts" in (root / ".github/workflows/hardware-ci.yml").read_text(encoding="utf-8")
     # compliance-aware requirements stub carried over from the old workflow
-    assert "FCC Part 15" in (root / "docs/requirements.md").read_text()
+    assert "FCC Part 15" in (root / "docs/requirements.md").read_text(encoding="utf-8")
     # per-board fab-notes template
-    assert "Stackup" in (root / "hardware/main-board/README.md").read_text()
+    assert "Stackup" in (root / "hardware/main-board/README.md").read_text(encoding="utf-8")
 
 
 def test_scaffold_writes_no_design_files(tmp_path):

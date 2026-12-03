@@ -56,7 +56,7 @@ def readiness(cfg: cfgmod.Config) -> tuple[bool, Result, bool]:
 
     # DRC / layout state
     laid_out = bool(cfg.pcb and cfg.pcb.exists()
-                    and "(footprint " in cfg.pcb.read_text(errors="ignore"))
+                    and "(footprint " in cfg.pcb.read_text(errors="ignore", encoding="utf-8"))
     if not laid_out:
         res.warn("PCB not laid out yet — gerber export will be skipped")
     else:

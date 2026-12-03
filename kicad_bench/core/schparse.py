@@ -19,7 +19,7 @@ _DESIGNATOR = re.compile(r"^[A-Za-z]+\d+$")
 
 
 def _load(path: str | Path):
-    return sexp.load(Path(path).read_text())
+    return sexp.load(Path(path).read_text(encoding="utf-8"))
 
 
 def _sym_props(symbol) -> dict[str, str]:
@@ -126,7 +126,7 @@ def parse_fp_lib_table(table: Path, kiprjmod: Path) -> dict[str, Path]:
     libs: dict[str, Path] = {}
     if not table.exists():
         return libs
-    for lib in sexp.walk(sexp.load(table.read_text()), "lib"):
+    for lib in sexp.walk(sexp.load(table.read_text(encoding="utf-8")), "lib"):
         name, uri = sexp.first(lib, "name"), sexp.first(lib, "uri")
         if name and len(name) >= 2 and uri and len(uri) >= 2:
             libs[sexp.sym(name[1])] = Path(sexp.sym(uri[1]).replace("${KIPRJMOD}", str(kiprjmod)))

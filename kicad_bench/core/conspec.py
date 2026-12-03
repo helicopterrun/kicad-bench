@@ -99,7 +99,7 @@ def index_dirs(cfg: cfgmod.Config) -> list[Path]:
 def save(index_dir: Path, data: dict) -> Path:
     data.setdefault("schema", SCHEMA_VERSION)
     path = index_dir / FILENAME
-    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return path
 
 
@@ -108,7 +108,7 @@ def load_dir(index_dir: Path) -> dict | None:
     if not path.is_file():
         return None
     try:
-        data = json.loads(path.read_text())
+        data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
     if data.get("schema") != SCHEMA_VERSION:
