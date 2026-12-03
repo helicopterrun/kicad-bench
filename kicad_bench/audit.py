@@ -52,7 +52,7 @@ def run_all(cfg: cfgmod.Config) -> list[tuple[str, Result]]:
     sch = cfg.root_sch
     if not sch or not sch.exists():
         sys.exit("error: project.root_sch missing or not found")
-    fab = json.loads(cfg.fab_config.read_text()) if cfg.fab_config and cfg.fab_config.exists() else {}
+    fab = json.loads(cfg.fab_config.read_text(encoding="utf-8")) if cfg.fab_config and cfg.fab_config.exists() else {}
 
     # ---- Schematic (shares one netlist export for ERC pin map) ----
     counts, pin_net = cli.netlist_nets(sch)
@@ -95,7 +95,13 @@ def run_all(cfg: cfgmod.Config) -> list[tuple[str, Result]]:
         if sib.exists():
             out.append(("Rules & config", dru_lint.lint(sib)))
     out.append(("Rules & config", dru_guard.analyze(cfg)))
-    out.append(("Rules & config", stackup_sync.build(cfg)[0]))
+    if cfg.fab_config and cfg.fab_config.exists():
+        out.append(("Rules & config", stackup_sync.build(cfg)[0]))
+    else:  # a fresh `kb init` board has no [fab] yet; don't abort the whole audit
+        skipped = Result("Stackup sync")
+        skipped.info("skipped — no fab.config in kicad-bench.toml yet (add it before layout)")
+        skipped.summary = "skipped (no fab.config)"
+        out.append(("Rules & config", skipped))
 
     # ---- Layout & DFM (shares one DRC run) ----
     if cfg.pcb and cfg.pcb.exists():

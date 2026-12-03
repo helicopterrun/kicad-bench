@@ -63,7 +63,7 @@ def test_submit_flushes_state_file(tmp_path):
                            "arguments": {"slug": "mcu-ds", "page": 2}})
     _rpc(s, "tools/call", {"name": "submit_review",
                            "arguments": {"findings": [FINDING]}})
-    state = json.loads((tmp_path / "out.json").read_text())
+    state = json.loads((tmp_path / "out.json").read_text(encoding="utf-8"))
     assert state["findings"] == [FINDING]
     assert ["mcu-ds", 2] in state["pages_read"]
 
@@ -89,14 +89,15 @@ def test_serve_loop_newline_json(tmp_path):
 
 def _fake_cfg(tmp_path):
     sch = tmp_path / "board.kicad_sch"
-    sch.write_text("(kicad_sch)")
+    sch.write_text("(kicad_sch)", encoding="utf-8")
     return SimpleNamespace(root=tmp_path, root_sch=sch, path=tmp_path / "kb.toml",
                            raw={"review": {"min_pins": 1}})
 
 
 def test_claude_cmd_shape():
     cmd = review._claude_cmd(Path("/x/mcp.json"), "claude-opus-4-8")
-    assert cmd[0].endswith("claude")     # resolved path (daemon PATHs lack ~/.local/bin)
+    # resolved path (daemon PATHs lack ~/.local/bin); Windows adds ".exe"
+    assert Path(cmd[0]).stem.lower() == "claude"
     assert cmd[1] == "-p"                # prompt arrives on stdin, not argv
     assert "--strict-mcp-config" in cmd
     allowed = cmd[cmd.index("--allowedTools") + 1]
@@ -133,7 +134,7 @@ def test_run_review_claude_code_ok_and_isolated(tmp_path, monkeypatch):
     assert report["ics"][0]["findings"][0]["severity"] == "error"
     # persisted + usage log with cost
     assert (tmp_path / ".cockpit" / "review.json").exists()
-    log = (tmp_path / ".audit-cache" / "review-usage.jsonl").read_text()
+    log = (tmp_path / ".audit-cache" / "review-usage.jsonl").read_text(encoding="utf-8")
     assert '"backend": "claude-code"' in log and '"cost_usd": 0.12' in log
     # prompt discipline: model=None passthrough
     assert calls[0] == ("U1", None)
