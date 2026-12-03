@@ -22,7 +22,7 @@ jobs aren't stranded forever.
 Generalized from the Example Board project's `scripts/stage_runner.py`: paths come
 from the project's `kicad-bench.toml` (root + the lock dir = the KiCad project dir,
 i.e. `root_sch`'s parent) instead of being hard-coded, and the desktop notifier works
-on macOS (osascript) or Linux (notify-send). State lives under `<project>/.stage/`
+on Windows (toast), macOS (osascript) or Linux (notify-send). State lives under `<project>/.stage/`
 (gitignored). This is the LOCAL counterpart to the git-branch lock used when Claude
 runs headless on a remote server.
 
@@ -116,15 +116,35 @@ def locks_present(sp: StagePaths) -> list[str]:
     return [Path(p).name for p in glob.glob(str(sp.lock_dir / "~*.lck"))]
 
 
+_KICAD_PROCS = ("kicad", "eeschema", "pcbnew")
+
+
+def can_detect_kicad() -> bool:
+    """Whether kicad_running() can actually see processes on this machine:
+    tasklist on Windows, pgrep on macOS/Linux."""
+    return bool(shutil.which("tasklist") if sys.platform == "win32" else shutil.which("pgrep"))
+
+
 def kicad_running() -> bool:
-    """True if a KiCad GUI process is alive. Uses pgrep (present on macOS and Linux);
-    if pgrep is unavailable we cannot tell, so we report False and fall back to
-    lock-file-only detection in `project_open` (conservative: stale locks alone keep a
-    job staged, recoverable via `run-now`)."""
+    """True if a KiCad GUI process is alive: tasklist on Windows, pgrep on macOS and
+    Linux. If neither is available we cannot tell, so we report False and fall back
+    to lock-file-only detection in `project_open` (conservative: stale locks alone
+    keep a job staged, recoverable via `run-now`)."""
+    if sys.platform == "win32":
+        tasklist = shutil.which("tasklist")
+        if not tasklist:
+            return False
+        try:
+            out = subprocess.run([tasklist, "/FO", "CSV", "/NH"], capture_output=True,
+                                 text=True, errors="replace", timeout=15).stdout
+        except (OSError, subprocess.SubprocessError):
+            return False
+        names = {line.split('","', 1)[0].strip('"').lower() for line in out.splitlines()}
+        return any(f"{n}.exe" in names for n in _KICAD_PROCS)
     pgrep = shutil.which("pgrep")
     if not pgrep:
         return False
-    for name in ("kicad", "eeschema", "pcbnew"):
+    for name in _KICAD_PROCS:
         try:
             if subprocess.run([pgrep, "-x", name], capture_output=True).returncode == 0:
                 return True
@@ -136,11 +156,11 @@ def kicad_running() -> bool:
 def project_open(sp: StagePaths) -> bool:
     """True iff THIS project is held open in KiCad. If we can detect a live KiCad
     process, require both locks AND a process (crash-safe). If process detection is
-    unavailable (no pgrep), fall back to locks alone."""
+    unavailable, fall back to locks alone."""
     locks = bool(locks_present(sp))
     if not locks:
         return False
-    return kicad_running() if shutil.which("pgrep") else True
+    return kicad_running() if can_detect_kicad() else True
 
 
 # ── queue ───────────────────────────────────────────────────────────────────
@@ -287,8 +307,33 @@ def _load_hooks_last(sp: StagePaths) -> dict | None:
     return None
 
 
-# ── notification (macOS osascript / Linux notify-send / silent) ──────────────
+# ── notification (Windows toast / macOS osascript / Linux notify-send / silent) ──
+# Windows PowerShell 5.1 (not pwsh 7) can reach the WinRT toast API. The AppID is
+# PowerShell's own, which every Windows install has registered. Title and message go
+# in through env vars so nothing in them is parsed as script.
+_WIN_TOAST = (
+    "$m=[Windows.UI.Notifications.ToastNotificationManager,Windows.UI.Notifications,"
+    "ContentType=WindowsRuntime];"
+    "$x=$m::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02);"
+    "$t=$x.GetElementsByTagName('text');"
+    "$null=$t.Item(0).AppendChild($x.CreateTextNode($env:KB_NOTIFY_TITLE));"
+    "$null=$t.Item(1).AppendChild($x.CreateTextNode($env:KB_NOTIFY_MSG));"
+    "$a='{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe';"
+    "$m::CreateToastNotifier($a).Show([Windows.UI.Notifications.ToastNotification]::new($x))"
+)
+
+
 def notify(title: str, message: str, sound: str = "Glass") -> None:
+    if sys.platform == "win32":
+        ps = shutil.which("powershell")
+        if ps:
+            env = {**os.environ, "KB_NOTIFY_TITLE": title, "KB_NOTIFY_MSG": message}
+            try:
+                subprocess.run([ps, "-NoProfile", "-NonInteractive", "-Command", _WIN_TOAST],
+                               capture_output=True, timeout=20, env=env)
+            except Exception:  # noqa: BLE001 — a notifier must never crash the daemon
+                pass
+        return
     osa = shutil.which("osascript")
     if osa:
         script = (f'display notification {json.dumps(message)} '
@@ -424,6 +469,20 @@ def _read_pid(sp: StagePaths) -> int | None:
 
 
 def _pid_alive(pid: int) -> bool:
+    if sys.platform == "win32":
+        # NOT os.kill(pid, 0): on Windows that calls TerminateProcess, so it would kill
+        # a live daemon, and raises OSError (WinError 87) for a stale pid.
+        import ctypes
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        h = k32.OpenProcess(0x1000, False, pid)   # PROCESS_QUERY_LIMITED_INFORMATION
+        if not h:
+            return ctypes.get_last_error() == 5   # access denied: exists, not ours
+        try:
+            code = ctypes.c_ulong()
+            ok = k32.GetExitCodeProcess(h, ctypes.byref(code))
+            return bool(ok) and code.value == 259  # STILL_ACTIVE
+        finally:
+            k32.CloseHandle(h)
     try:
         os.kill(pid, 0)
         return True
@@ -447,7 +506,7 @@ def daemon(sp: StagePaths, grace: float, interval: float) -> int:
     try:
         while True:
             locks = locks_present(sp)
-            open_now = bool(locks) and (kicad_running() if shutil.which("pgrep") else True)
+            open_now = bool(locks) and (kicad_running() if can_detect_kicad() else True)
             if open_now:
                 closed_since = None
                 hooks_done = False

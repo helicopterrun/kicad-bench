@@ -16,6 +16,7 @@ project's .git/hooks. Exits 0 (allow commit) / 1 (block commit) / 2 (setup error
 """
 from __future__ import annotations
 
+import shutil
 import stat
 import sys
 from pathlib import Path
@@ -69,12 +70,20 @@ def install_hook(cfg: cfgmod.Config) -> int:
         sys.exit(f"error: {cfg.root} is not a git repository (no .git dir)")
     hook = git_dir / "hooks" / "pre-commit"
     hook.parent.mkdir(parents=True, exist_ok=True)
+    # Fall back to the kb that installed the hook: GUI git clients (GitHub Desktop,
+    # VS Code) and fresh terminals often lack the user's PATH, and a bare `kb` there
+    # would block every commit with "kb: not found". "/" paths so sh on Windows (Git
+    # for Windows) reads them as written.
+    kb_abs = shutil.which("kb") or sys.argv[0]
+    kb_abs = Path(kb_abs).resolve().as_posix()
     body = (
         "#!/bin/sh\n"
         "# Installed by `kb commit-gate --install-hook`.\n"
-        f'exec kb commit-gate --config "{cfg.path}"\n'
+        'KB=kb\n'
+        f'command -v kb >/dev/null 2>&1 || KB="{kb_abs}"\n'
+        f'exec "$KB" commit-gate --config "{Path(cfg.path).as_posix()}"\n'
     )
-    hook.write_text(body, encoding="utf-8")
+    hook.write_text(body, encoding="utf-8", newline="\n")
     hook.chmod(hook.stat().st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
     print(f"✓ installed pre-commit hook -> {hook}")
     return 0

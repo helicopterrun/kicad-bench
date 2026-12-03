@@ -33,9 +33,20 @@ from ..core import cli, config as cfgmod, pcbgeom
 from ..core.report import Result, render_and_exit
 
 
+# KiCad escapes these characters inside board net names; the schematic netlist
+# spells them plainly. `{slash}` is the common one (a label like "D0/RX").
+_PCB_ESCAPES = (("{slash}", "/"), ("{backslash}", "\\"), ("{colon}", ":"),
+                ("{lt}", "<"), ("{gt}", ">"), ("{dblquote}", '"'))
+
+
 def _norm(net: str) -> str:
-    """Board net name -> schematic spelling: strip the one leading '/'."""
-    return net[1:] if net.startswith("/") else net
+    """Board net name -> schematic spelling: strip the one leading '/', then undo
+    KiCad's board-side escapes (`D0{slash}RX` -> `D0/RX`)."""
+    net = net[1:] if net.startswith("/") else net
+    if "{" in net:
+        for esc, ch in _PCB_ESCAPES:
+            net = net.replace(esc, ch)
+    return net
 
 
 def _real(net: str) -> bool:

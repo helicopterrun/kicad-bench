@@ -71,7 +71,24 @@ def _doctor(args) -> int:
               ("pointer" if cfgmod.find_pointer() else "upward search")
         print(f"✓ config: {resolved}  (via {via})")
     else:
-        print("· no config found (run `kb init <repo>` or pass --config)")
+        print("· no config found (run `kb init . --in-repo` in the project folder, "
+              "or pass --config)")
+    # Optional tools: missing ones only switch off the features named, never fail doctor.
+    import shutil
+    optional = [
+        ("git", "git", "board-diff, release-freeze, commit hook"),
+        ("pdftoppm", "poppler", "datasheet page images, Cockpit datasheet previews, "
+                                "board-diff PNG"),
+        ("pdftotext", "poppler", "datasheet text search and ingest"),
+        ("claude", "Claude Code CLI", "kb review and kb constraints extract "
+                                      "(or set ANTHROPIC_API_KEY and use --backend api)"),
+    ]
+    for exe, name, feats in optional:
+        if shutil.which(exe):
+            print(f"✓ {name}: {exe} found")
+        else:
+            hint = f"  install: {cli.POPPLER_HINT}" if name == "poppler" else ""
+            print(f"· {name} not found ({exe}): needed only for {feats}{hint}")
     return 0 if ok else 2
 
 
@@ -81,6 +98,7 @@ def main(argv=None) -> int:
     if not getattr(args, "func", None):
         parser.print_help()
         return 0
+    cli.ensure_on_path()
     try:
         return args.func(args)
     except BrokenPipeError:

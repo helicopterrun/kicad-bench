@@ -104,8 +104,9 @@ def _require():
     except ImportError as e:
         raise RuntimeError(_INSTALL_HINT) from e
     if not shutil.which("pdftoppm"):
-        raise RuntimeError("pdftoppm not found (poppler-utils) — needed to rasterize "
-                           "the board PDF for an image diff")
+        from .cli import POPPLER_HINT
+        raise RuntimeError("pdftoppm not found (poppler) — needed to rasterize the board "
+                           f"PDF for an image diff. Install: {POPPLER_HINT}")
 
 
 def pdf_to_png(pdf: bytes, dpi: int = 150) -> bytes:

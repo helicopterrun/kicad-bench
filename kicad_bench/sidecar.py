@@ -620,7 +620,7 @@ async function init(){
   let d; try{ d=await (await fetch('/api/datasheets')).json(); }catch(e){ setMsg('error loading datasheets'); return; }
   d.items.forEach(function(it){ const o=document.createElement('option'); o.value=it.i; o.textContent=it.name; sel.appendChild(o); });
   sel.onchange=function(){ load(+sel.value); };
-  if(!d.poppler){ setMsg('datasheet rendering needs poppler-utils (brew install poppler)'); return; }
+  if(!d.poppler){ setMsg('datasheet rendering needs poppler (Windows: winget install oschwartz10612.Poppler; Mac: brew install poppler)'); return; }
   if(!d.items.length){ setMsg('no datasheets in the repo'); return; }
   let start=d.items[0].i;
   // Deep-link from the Parts tab: ?ds=<idx>&page=<n> wins over the remembered doc.

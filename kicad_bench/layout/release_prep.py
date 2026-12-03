@@ -7,7 +7,8 @@ actually releasable:
   * BOM fully sourced — no `NEEDS-PN` placeholder left in the JLCPCB BOM.
 
 With --export (and only if all gates pass and the board is laid out) it writes
-gerbers + drill + position file + BOM into output/release/ via kicad-cli. Without
+gerbers + drill + position file into output/release/ via kicad-cli (the BOM is checked
+for NEEDS-PN rows but not exported; use the Cockpit BOM tab or `kp bom export`). Without
 --export it just reports readiness.
 
 Read-only unless --export (which writes only into the gitignored output/release/).

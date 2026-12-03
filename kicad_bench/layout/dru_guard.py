@@ -67,6 +67,15 @@ def analyze(cfg: cfgmod.Config) -> Result:
         return res
 
     sibling = cfg.pcb.with_suffix(".kicad_dru")           # the one KiCad loads
+    dead = cfg.pcb.with_name(cfg.pcb.stem + "_design_rules.kicad_dru")
+    uses_custom_rules = (cfg.fab_config is not None or dead.exists()
+                         or (cfg.root / "scripts" / "gen_design_rules.py").exists())
+    if not sibling.exists() and not uses_custom_rules:
+        # A plain KiCad project: no generated rules, no fab config. DRC uses the
+        # Board Setup rules, which is correct, not a missing install.
+        res.info("no custom design rules in this project; DRC uses KiCad's Board Setup rules")
+        res.summary = "no custom rules (nothing to guard)"
+        return res
     if not sibling.exists():
         res.error(f"no board-sibling {sibling.name} — DRC runs WITHOUT custom rules",
                   detail="copy output/<circuit>_design_rules.kicad_dru to this exact name")

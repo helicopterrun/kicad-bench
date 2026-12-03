@@ -480,7 +480,7 @@ def run_review(cfg: cfgmod.Config, client, model: str,
         progress(f"reviewing {ref} ({g.components[ref].mpn or g.components[ref].value})…")
 
         def _log(u, _ref=ref):
-            with usage_path.open("a") as f:
+            with usage_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"ts": time.time(), "ref": _ref,
                                     "model": model, **u}) + "\n")
 
@@ -641,7 +641,7 @@ def run_review_claude_code(cfg: cfgmod.Config, model: str | None = None,
                         "status": status, "findings": findings,
                         "pages_read": sorted([list(p) for p in pages_read]),
                         "usage": (meta or {}).get("usage") or {}})
-            with usage_path.open("a") as f:
+            with usage_path.open("a", encoding="utf-8") as f:
                 f.write(json.dumps({"ts": time.time(), "ref": ref,
                                     "backend": "claude-code",
                                     "model": model or "default",

@@ -263,7 +263,7 @@ def _load_approved(cfg: Config) -> dict[str, list[dict]]:
         return {}
     index: dict[str, list[dict]] = {}
     try:
-        with path.open(newline="") as f:
+        with path.open(newline="", encoding="utf-8-sig") as f:  # -sig: Excel-saved CSVs
             for row in csv.DictReader(f):
                 mpn = (row.get("mpn") or "").strip()
                 if not mpn or mpn.startswith("#"):

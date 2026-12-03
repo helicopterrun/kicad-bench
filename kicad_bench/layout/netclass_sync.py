@@ -91,7 +91,7 @@ def merge_into_pro(pro: Path, classes: list[dict], assignments: dict) -> Result:
     ns["netclass_assignments"] = cur
 
     bak = pro.with_suffix(pro.suffix + ".bak")
-    bak.write_text(pro.read_text(), encoding="utf-8")
+    bak.write_text(pro.read_text(encoding="utf-8"), encoding="utf-8")
     pro.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     res.ok(f"added {added} class(es), set {len(assignments)} net assignment(s)")
     res.info(f"backup written: {bak.name}")

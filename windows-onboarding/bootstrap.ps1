@@ -245,12 +245,34 @@ Step "1/8  System tools (winget)"
 Install-Pkg 'Git.Git'            { Have 'git' }
 Install-Pkg 'Python.Python.3.12' { Resolve-Python; [bool]$script:PyExe }
 Install-Pkg 'KiCad.KiCad'        { [bool](Find-KicadCli) }
+# Poppler (pdftotext/pdftoppm): datasheet text search, page previews and the Cockpit's
+# Datasheets tab. A portable zip; kb/kp find it in winget's package folder if needed.
+Install-Pkg 'oschwartz10612.Poppler' { (Have 'pdftoppm') -or (Winget-Installed 'oschwartz10612.Poppler') }
 
 Update-SessionPath
 Resolve-Python
 if (-not $script:PyExe) { Die "Python 3.11+ still not found after install. Open a new terminal and re-run, or install Python from python.org." }
 Ok "python: $script:PyExe"
 if (-not (Have 'git'))  { Die "git still not found after install. Open a new terminal and re-run." }
+
+# git refuses to commit without a name + email: kb release-freeze and the Cockpit's
+# Git panel would fail at their commit step on a fresh machine.
+$gitEmail = (Invoke-Native { git config --global user.email } | Out-String).Trim()
+if ($gitEmail) {
+    Ok "git identity: $gitEmail"
+} elseif (-not $NonInteractive) {
+    $gn = Read-Host "  Your name for git commits (e.g. Jane Smith), or press Enter to skip"
+    $ge = Read-Host "  Your email for git commits, or press Enter to skip"
+    if ($gn -and $ge) {
+        Invoke-Native { git config --global user.name $gn } | Out-Null
+        Invoke-Native { git config --global user.email $ge } | Out-Null
+        Ok "git identity set: $gn <$ge>"
+    } else {
+        Warn "git has no name/email; set them before committing: git config --global user.name ""Your Name"""
+    }
+} else {
+    Warn "git has no name/email yet. Before your first commit run:  git config --global user.name ""Your Name""  and  git config --global user.email ""you@example.com"""
+}
 
 # --- 2. put kicad-cli on PATH (KiCad's installer does NOT do this) ---------
 Step "2/8  Put kicad-cli on PATH"
@@ -533,8 +555,9 @@ Write-Host "   1. Open a new PowerShell window."
 Write-Host "   2. Confirm the tools work:        kb doctor   and   kp doctor"
 Write-Host "   3. In KiCad, make a board: File > New Project from Template"
 Write-Host "      (KiCad's built-in templates, or your own in $myTpl)."
-Write-Host "   4. In the project folder, run the live dashboard:   kb sidecar"
-Write-Host "      and the full audit:                              kb audit"
+Write-Host "   4. In the project folder, once:                     kb init . --in-repo"
+Write-Host "      then the full audit:                             kb audit"
+Write-Host "      and the dashboard (separate window):             kp cockpit --host 127.0.0.1"
 if (-not $SkipClaudeCode) {
     Write-Host "   5. Claude Code:    run 'claude' in a project folder (then /login the first time)."
 }

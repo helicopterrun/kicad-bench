@@ -47,6 +47,10 @@ def _git(root: Path, *args: str):
 
 
 def _tree_clean(root: Path) -> bool:
+    # Refresh the index's stat cache first: diff-index trusts it, so a file whose
+    # timestamp changed but whose content didn't (a copy, a checkout, KiCad re-saving
+    # an unchanged file) would otherwise read as "uncommitted changes".
+    _git(root, "update-index", "-q", "--refresh")
     return _git(root, "diff-index", "--quiet", "HEAD", "--").returncode == 0
 
 
@@ -101,6 +105,12 @@ def run(args) -> int:
         if not args.allow_dirty and not _tree_clean(root):
             sys.exit("error: working tree has uncommitted changes — commit or stash "
                      "first (or pass --allow-dirty)")
+        # Fail before minutes of export, not at the commit: a fresh machine has no
+        # git identity, and `git commit` refuses without one.
+        if not _git(root, "config", "user.email").stdout.strip():
+            sys.exit('error: git has no name/email set, so the release commit would fail. '
+                     'Run once:  git config --global user.name "Your Name"  and  '
+                     'git config --global user.email "you@example.com"')
 
     # For a real freeze the backend must be usable; a dry-run only gates (readiness
     # itself still needs kicad-cli, and will report that on its own).
@@ -136,7 +146,11 @@ def run(args) -> int:
         _git(root, "add", str(rel))
         c = _git(root, "commit", "-m", f"Freeze release {args.version}")
         if c.returncode != 0 and "nothing to commit" not in (c.stdout + c.stderr):
-            sys.exit(f"error: git commit failed:\n{c.stderr.strip()}")
+            # Unstage, so a retry starts from a clean tree. The exported files stay on
+            # disk for inspection.
+            _git(root, "reset", "-q", "--", str(rel))
+            sys.exit(f"error: git commit failed (release files left unstaged in {rel}):\n"
+                     f"{(c.stderr or c.stdout).strip()}")
         t = _git(root, "tag", "-a", args.version, "-m", f"Release {args.version}")
         if t.returncode != 0:
             sys.exit(f"error: git tag failed:\n{t.stderr.strip()}")
