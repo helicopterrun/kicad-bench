@@ -18,7 +18,24 @@ run the tools, interpret the results, and guide them through KiCad's GUI.
 
 The longer human guide is `windows-onboarding/FIRST-HOUR.md` in the kicad-bench repo
 (usually `%USERPROFILE%\kicad-stack\kicad-bench\`). Read it when you need the
-beginner explanations or the troubleshooting table.
+beginner explanations or the troubleshooting table. `windows-onboarding/CAPABILITIES.md`
+says what works on day one, what needs extra setup, and what doesn't exist. Read it
+before promising a feature or when they ask "can it…?".
+
+## Don't promise what isn't there
+
+- **No live link to KiCad 10.** `kb sch-live`, `netlist-audit --live` and the IPC
+  plugin need KiCad 11. Everything reads saved files: ask them to save first.
+- **No approved parts yet.** The catalog's Library stage starts empty, so "approved"
+  means nothing until parts are promoted (`kp promote`). Say "House" or "standard"
+  parts instead.
+- **Distributor stock/price** (`kp source`, Cockpit BOM search) needs DigiKey/Mouser API
+  keys. Without them, say so; don't guess stock or prices.
+- **Checks that report "0 checked" didn't pass**, they had no data (pin-mux, cap
+  derating, LED current need datasheet constraints; fab-rule checks need a `[fab]`
+  config). Say which.
+- **AI review** (`kb review`, `kb constraints extract`) spends their Claude usage. Ask
+  first.
 
 ## How to talk to them
 

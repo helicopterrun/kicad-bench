@@ -25,8 +25,9 @@ are about to do before you run anything that installs software.
 
 The toolchain's setup script and docs are in the public repo
 https://github.com/helicopterrun/kicad-bench, in the folder windows-onboarding/.
-Read windows-onboarding/README.md and windows-onboarding/FIRST-HOUR.md from GitHub
-first, so you know what the pieces are.
+Read windows-onboarding/README.md, windows-onboarding/FIRST-HOUR.md and
+windows-onboarding/CAPABILITIES.md from GitHub first, so you know what the pieces are
+and what they can and can't do.
 
 Step 1. Check the basics: this is Windows 10 or 11, and `winget` works. If winget is
 missing, tell me to install "App Installer" from the Microsoft Store, and wait.
@@ -54,9 +55,11 @@ its settings). Wait for me. Then run `kp register-house`, `kb doctor` and `kp do
 and tell me in plain words whether everything is OK. If something has a red ✗, use the
 troubleshooting tables in the two docs to fix it.
 
-Step 5. Title block (optional). Ask me for my company name, and whether I have a
-drawing-sheet file (.kicad_wks). Explain that KiCad sets these per project under
-File > Page Settings, and that I'll do it when I make a board.
+Step 5. My details. If `git config --global user.email` prints nothing, ask me for the
+name and email to put on my commits and set both with `git config --global` (saving a
+release fails without them). Then the title block (optional): ask me for my company
+name, and whether I have a drawing-sheet file (.kicad_wks). Explain that KiCad sets
+these per project under File > Page Settings, and that I'll do it when I make a board.
 
 Step 6. Shared design blocks. Walk me through registering
 %USERPROFILE%\kicad-stack\kicad-design-blocks\lvds-driver-v1.kicad_blocks in KiCad
@@ -68,7 +71,8 @@ create it in KiCad with File > New Project, saved inside %USERPROFILE%\kicad-sta
 Then run `kb init . --in-repo` and `kb audit` in that folder, and explain the result.
 A new, empty board can show a few findings; tell me which ones matter.
 
-Step 8. Finish. Tell me in a short list what is installed, what the Cockpit dashboard
+Step 8. Finish. Tell me in a short list what is installed, the main things I can do
+now and the ones that need extra setup (from CAPABILITIES.md), what the Cockpit dashboard
 is (`kp cockpit --host 127.0.0.1`, then http://127.0.0.1:8765), and that next time I
 should start Claude in my board's folder and just ask. Also mention I can re-run the
 setup script any time to update everything.
