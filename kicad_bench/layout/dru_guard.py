@@ -49,7 +49,7 @@ def _regen(cfg: cfgmod.Config) -> str | None:
     gen = cfg.root / "scripts" / "gen_design_rules.py"
     if not gen.exists() or not cfg.fab_config:
         return None
-    fab = json.loads(cfg.fab_config.read_text())
+    fab = json.loads(cfg.fab_config.read_text(encoding="utf-8"))
     name = fab.get("circuit_name", "")
     with tempfile.TemporaryDirectory() as td:
         r = subprocess.run([sys.executable, str(gen), "--config", str(cfg.fab_config),
@@ -57,7 +57,7 @@ def _regen(cfg: cfgmod.Config) -> str | None:
         if r.returncode != 0:
             return None
         cand = Path(td) / f"{name}_design_rules.kicad_dru"
-        return cand.read_text() if cand.exists() else None
+        return cand.read_text(encoding="utf-8") if cand.exists() else None
 
 
 def analyze(cfg: cfgmod.Config) -> Result:
@@ -76,8 +76,8 @@ def analyze(cfg: cfgmod.Config) -> Result:
         fresh = _regen(cfg)
         if fresh is None:
             res.info("could not regenerate rules to compare (gen_design_rules.py absent or failed)")
-        elif _normalize(fresh) != _normalize(sibling.read_text()):
-            inst, gen = set(_normalize(sibling.read_text())), set(_normalize(fresh))
+        elif _normalize(fresh) != _normalize(sibling.read_text(encoding="utf-8")):
+            inst, gen = set(_normalize(sibling.read_text(encoding="utf-8"))), set(_normalize(fresh))
             res.error(f"{sibling.name} is STALE vs the current config",
                       detail=f"+{len(gen - inst)} rule line(s) in fresh gen, "
                              f"-{len(inst - gen)} only in installed — rerun gen_design_rules.py")
@@ -96,7 +96,7 @@ def analyze(cfg: cfgmod.Config) -> Result:
                  detail="KiCad only loads <board>.kicad_dru; delete this to avoid confusion")
 
     # net-class sync: project classes must cover config domains + diff pairs
-    fab = json.loads(cfg.fab_config.read_text()) if cfg.fab_config and cfg.fab_config.exists() else {}
+    fab = json.loads(cfg.fab_config.read_text(encoding="utf-8")) if cfg.fab_config and cfg.fab_config.exists() else {}
     settings = ncc.read_net_settings(cfg)
     proj_classes = {c.get("name") for c in settings.get("classes", [])}
     want = {d for d, nets in fab.get("nets", {}).items() if nets} | set(fab.get("diff_pairs", {}))

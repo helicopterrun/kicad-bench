@@ -94,7 +94,7 @@ def _entries(cfg: cfgmod.Config) -> list[tuple[Path, dict]]:
             ij = d / "index.json"
             if ij.is_file():
                 try:
-                    out.append((d, json.loads(ij.read_text())))
+                    out.append((d, json.loads(ij.read_text(encoding="utf-8"))))
                 except (OSError, json.JSONDecodeError):
                     continue
     return out
@@ -143,7 +143,7 @@ def _page_texts(index_dir: Path) -> list[str]:
     full = index_dir / "text" / "full.txt"
     if not full.is_file():
         return []
-    return full.read_text(errors="replace").split("\f")
+    return full.read_text(errors="replace", encoding="utf-8").split("\f")
 
 
 def _is_current(index_dir: Path, manifest: dict) -> bool:

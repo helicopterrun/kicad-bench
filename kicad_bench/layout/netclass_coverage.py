@@ -48,7 +48,7 @@ def read_net_settings(cfg: cfgmod.Config) -> dict:
     if pro is None:
         return {}
     try:
-        return json.loads(pro.read_text()).get("net_settings", {})
+        return json.loads(pro.read_text(encoding="utf-8")).get("net_settings", {})
     except (OSError, json.JSONDecodeError):
         return {}
 
@@ -163,7 +163,7 @@ def run(args) -> int:
         sys.exit("error: project.root_sch missing or not found")
     fab_cfg = None
     if cfg.fab_config and cfg.fab_config.exists():
-        fab_cfg = json.loads(cfg.fab_config.read_text())
+        fab_cfg = json.loads(cfg.fab_config.read_text(encoding="utf-8"))
     try:
         res, stats = analyze(sch, cfg, fab_cfg)
     except cli.KicadCliError as e:

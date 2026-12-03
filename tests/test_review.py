@@ -248,7 +248,7 @@ def test_prompt_caching_and_stable_prefix():
 
 def _fake_cfg(tmp_path):
     sch = tmp_path / "board.kicad_sch"
-    sch.write_text("(kicad_sch)")
+    sch.write_text("(kicad_sch)", encoding="utf-8")
     return SimpleNamespace(root=tmp_path, root_sch=sch, raw={})
 
 
@@ -276,7 +276,7 @@ def test_run_review_persists_and_isolates(tmp_path, monkeypatch):
 
     assert [ic["status"] for ic in report["ics"]] == ["ok", "failed"]
     # persisted artifact
-    saved = json.loads((tmp_path / ".cockpit" / "review.json").read_text())
+    saved = json.loads((tmp_path / ".cockpit" / "review.json").read_text(encoding="utf-8"))
     assert saved["model"] == "test-model" and len(saved["ics"]) == 2
     # U1's error had no read pages -> demoted to warning by normalize
     assert saved["ics"][0]["findings"][0]["severity"] == "warning"
@@ -308,7 +308,7 @@ def test_finish_merges_subset_into_existing_artifact(tmp_path):
     ]}
     out = tmp_path / ".cockpit" / "review.json"
     out.parent.mkdir()
-    out.write_text(json.dumps(prev))
+    out.write_text(json.dumps(prev), encoding="utf-8")
 
     report = review._finish(cfg, [{"ref": "U5", "status": "ok", "findings": []}], "m2")
     refs = [ic["ref"] for ic in report["ics"]]

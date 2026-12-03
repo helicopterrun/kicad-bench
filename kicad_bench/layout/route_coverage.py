@@ -93,7 +93,7 @@ def analyze(board: pcbgeom.Board, cfg: cfgmod.Config, rats: Counter) -> Result:
         getattr(res, "ok" if done == tot else "info")(f"  {c:10s} {done}/{tot}")
 
     # open diff pairs — the SI-critical ones, surfaced explicitly
-    fab = json.loads(cfg.fab_config.read_text()) if cfg.fab_config and cfg.fab_config.exists() else {}
+    fab = json.loads(cfg.fab_config.read_text(encoding="utf-8")) if cfg.fab_config and cfg.fab_config.exists() else {}
     open_pairs = []
     for g, spec in fab.get("diff_pairs", {}).items():
         for base in spec.get("members", []):

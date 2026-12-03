@@ -41,7 +41,7 @@ _FP_TAGS = re.compile(r'\(tags\s+"([^"]*)"')
 def _iter_symbols(path: Path):
     """(lib, name, desc, keywords) for each top-level symbol in a .kicad_sym."""
     try:
-        text = path.read_text(errors="replace")
+        text = path.read_text(errors="replace", encoding="utf-8")
     except OSError:
         return
     lib = path.stem
@@ -66,7 +66,7 @@ def _iter_symbols(path: Path):
 def _iter_footprints(pretty: Path):
     for mod in pretty.glob("*.kicad_mod"):
         try:
-            head = mod.read_text(errors="replace")[:4000]
+            head = mod.read_text(errors="replace", encoding="utf-8")[:4000]
         except OSError:
             continue
         d = _FP_DESCR.search(head)

@@ -74,7 +74,7 @@ def build_settings(fab_cfg: dict, present: set[str]):
 
 def merge_into_pro(pro: Path, classes: list[dict], assignments: dict) -> Result:
     res = Result(f"Merge net_settings -> {pro.name}")
-    data = json.loads(pro.read_text())
+    data = json.loads(pro.read_text(encoding="utf-8"))
     ns = data.setdefault("net_settings", {})
     existing = ns.setdefault("classes", [])
     existing_names = {c.get("name") for c in existing}
@@ -91,8 +91,8 @@ def merge_into_pro(pro: Path, classes: list[dict], assignments: dict) -> Result:
     ns["netclass_assignments"] = cur
 
     bak = pro.with_suffix(pro.suffix + ".bak")
-    bak.write_text(pro.read_text())
-    pro.write_text(json.dumps(data, indent=2) + "\n")
+    bak.write_text(pro.read_text(), encoding="utf-8")
+    pro.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
     res.ok(f"added {added} class(es), set {len(assignments)} net assignment(s)")
     res.info(f"backup written: {bak.name}")
     res.summary = "net_settings merged — open in KiCad to verify"
@@ -105,7 +105,7 @@ def run(args) -> int:
         sys.exit("error: fab.config (design-rules JSON) not configured or missing")
     if not cfg.root_sch or not cfg.root_sch.exists():
         sys.exit("error: project.root_sch missing or not found")
-    fab_cfg = json.loads(cfg.fab_config.read_text())
+    fab_cfg = json.loads(cfg.fab_config.read_text(encoding="utf-8"))
     try:
         counts, _ = cli.netlist_nets(cfg.root_sch)
     except cli.KicadCliError as e:
@@ -133,7 +133,7 @@ def run(args) -> int:
         out.mkdir(parents=True, exist_ok=True)
         dest = out / "netclass_settings.json"
         dest.write_text(json.dumps(
-            {"classes": classes, "netclass_assignments": assignments}, indent=2) + "\n")
+            {"classes": classes, "netclass_assignments": assignments}, indent=2) + "\n", encoding="utf-8")
         print(style.dim(f"  wrote {dest} — merge into .kicad_pro net_settings, "
                         "or re-run with --write to merge automatically (makes a .bak)."))
     return 0

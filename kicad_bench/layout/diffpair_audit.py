@@ -181,7 +181,7 @@ def run(args) -> int:
         sys.exit("error: project.pcb missing or not found")
     if not cfg.fab_config or not cfg.fab_config.exists():
         sys.exit("error: fab.config (design_rules_config.json) missing or not found")
-    fab = json.loads(cfg.fab_config.read_text())
+    fab = json.loads(cfg.fab_config.read_text(encoding="utf-8"))
     board = pcbgeom.parse(cfg.pcb)
     res = analyze(board, fab, args.max_skew, args.width_tol, args.max_bus_spread)
     print(res.render())

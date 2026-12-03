@@ -248,7 +248,7 @@ def _ensure_cache(cache: Path) -> None:
     cache.mkdir(parents=True, exist_ok=True)
     gi = cache / ".gitignore"
     if not gi.exists():
-        gi.write_text("*\n")          # self-ignore the whole cache (regenerable)
+        gi.write_text("*\n", encoding="utf-8")          # self-ignore the whole cache (regenerable)
 
 
 def _render(pdf: Path, page: int, dpi: int, cache: Path) -> Path:
@@ -285,7 +285,7 @@ def _ensure_index_root(root: Path) -> Path:
     ir.mkdir(parents=True, exist_ok=True)
     gi = ir / ".gitignore"
     if not gi.exists():
-        gi.write_text(".tmp/\n*/figures/\n")   # commit text+JSON; ignore PNGs + scratch
+        gi.write_text(".tmp/\n*/figures/\n", encoding="utf-8")   # commit text+JSON; ignore PNGs + scratch
     return ir
 
 
@@ -298,7 +298,7 @@ def _load_index(root: Path, pdf: Path) -> dict | None:
     if not ij.is_file():
         return None
     try:
-        return json.loads(ij.read_text())
+        return json.loads(ij.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return None
 
@@ -314,7 +314,7 @@ def _index_entries(root: Path) -> list[tuple[Path, dict]]:
         ij = d / "index.json"
         if ij.is_file():
             try:
-                out.append((d, json.loads(ij.read_text())))
+                out.append((d, json.loads(ij.read_text(encoding="utf-8"))))
             except (OSError, json.JSONDecodeError):
                 continue
     return out
@@ -345,9 +345,9 @@ def _write_text_artifacts(pages: list[str], idir: Path) -> None:
     tdir.mkdir(parents=True, exist_ok=True)
     for old in tdir.glob("p*.txt"):     # drop stale per-page files on re-ingest
         old.unlink()
-    (tdir / "full.txt").write_text("\f".join(pages))
+    (tdir / "full.txt").write_text("\f".join(pages), encoding="utf-8")
     for i, t in enumerate(pages, 1):
-        (tdir / f"p{i:03d}.txt").write_text(t)
+        (tdir / f"p{i:03d}.txt").write_text(t, encoding="utf-8")
 
 
 def _render_named(pdf: Path, page: int, name: str, dpi: int, root: Path) -> Path:
@@ -409,7 +409,7 @@ def _build_manifest(pdf: Path, root: Path, pages: list[str], source_url: str | N
     return {
         "schema": 1,
         "tool_version": TOOL_VERSION,
-        "pdf": str(_rel(pdf, root)),
+        "pdf": _rel(pdf, root).as_posix(),
         "sha256": _sha256(pdf),
         "mpn": pdf.stem,
         "packages": packages,
@@ -426,7 +426,7 @@ def _build_manifest(pdf: Path, root: Path, pages: list[str], source_url: str | N
 def _write_manifest(root: Path, pdf: Path, manifest: dict) -> None:
     idir = _index_dir(root, pdf)
     idir.mkdir(parents=True, exist_ok=True)
-    (idir / "index.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    (idir / "index.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _ingest_one(pdf: Path, root: Path, source_url: str | None = None,
@@ -460,7 +460,7 @@ def _load_registry(root: Path) -> dict:
     p = _registry_path(root)
     if p.is_file():
         try:
-            return json.loads(p.read_text())
+            return json.loads(p.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             pass
     return {"schema": 1, "parts": {}}
@@ -468,7 +468,7 @@ def _load_registry(root: Path) -> dict:
 
 def _save_registry(root: Path, reg: dict) -> None:
     _ensure_index_root(root)
-    _registry_path(root).write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n")
+    _registry_path(root).write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def _read_xlsx_rows(path: Path) -> list[list[str]]:
@@ -985,7 +985,7 @@ def _fetch_one(query: str, cfg: cfgmod.Config, reg: dict, url_override: str | No
     reg.setdefault("parts", {})[query] = {
         "mpn": man.get("mpn"),
         "source_url": url,
-        "local_pdf": str(_rel(dest, root)),
+        "local_pdf": _rel(dest, root).as_posix(),
         "sha256": man.get("sha256"),
         "ingested": True,
         "source": source,
@@ -1003,7 +1003,7 @@ def _cached_or_live_pages(root: Path, pdf: Path) -> list[str]:
     datasheet is ingested while still working on un-ingested ad-hoc PDFs."""
     full = _index_dir(root, pdf) / "text" / "full.txt"
     if full.is_file():
-        return full.read_text().split("\f")
+        return full.read_text(encoding="utf-8").split("\f")
     return _page_texts(pdf)
 
 
@@ -1222,7 +1222,7 @@ def _cmd_search(args) -> int:
             tf = tdir / f"p{i:03d}.txt"
             if not tf.exists():
                 continue
-            for ln in tf.read_text().splitlines():
+            for ln in tf.read_text(encoding="utf-8").splitlines():
                 if ql in ln.lower():
                     print(f"{name} · p{i} · {ln.strip()[:120]}")
                     hits += 1

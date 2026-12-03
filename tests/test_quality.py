@@ -115,7 +115,7 @@ _SYM_LIB = '''(kicad_symbol_lib (version 20251024) (generator "x")
 
 def test_symbol_style_flags_deviations(tmp_path):
     lib = tmp_path / "t.kicad_sym"
-    lib.write_text(_SYM_LIB)
+    lib.write_text(_SYM_LIB, encoding="utf-8")
     res = symbol_style.audit([lib], strict=True)   # strict => deviations are errors
     msgs = " | ".join(f.message for f in res.findings if f.severity == "error")
     assert "off 50mil grid" in msgs                 # BAD Reference at 0.9652, pin at 3.0
@@ -129,7 +129,7 @@ def test_symbol_style_flags_deviations(tmp_path):
 
 def test_symbol_style_advisory_passes(tmp_path):
     lib = tmp_path / "t.kicad_sym"
-    lib.write_text(_SYM_LIB)
+    lib.write_text(_SYM_LIB, encoding="utf-8")
     res = symbol_style.audit([lib], strict=False)   # advisory => warns, no errors
     assert res.n_errors == 0
     assert any(f.severity == "warn" for f in res.findings)
@@ -151,7 +151,7 @@ def _inst(ref, x, y, rot=0):
 
 def test_sch_readability_clean_passes(tmp_path):
     f = tmp_path / "ok.kicad_sch"
-    f.write_text(_sheet("\n".join([_inst("R1", 50.8, 50.8), _inst("R2", 60.96, 50.8)])))
+    f.write_text(_sheet("\n".join([_inst("R1", 50.8, 50.8), _inst("R2", 60.96, 50.8)])), encoding="utf-8")
     res = sch_readability.audit(f)
     assert res.n_errors == 0 and res.passed
 
@@ -160,7 +160,7 @@ def test_sch_readability_flags_overlap_and_offgrid(tmp_path):
     f = tmp_path / "bad.kicad_sch"
     # R1/R2 at the same spot (bodies overlap); R3 off the 1.27mm grid.
     f.write_text(_sheet("\n".join([
-        _inst("R1", 50.8, 50.8), _inst("R2", 50.8, 50.8), _inst("R3", 50.9, 50.8)])))
+        _inst("R1", 50.8, 50.8), _inst("R2", 50.8, 50.8), _inst("R3", 50.9, 50.8)])), encoding="utf-8")
     res = sch_readability.audit(f)
     msgs = " | ".join(f.message for f in res.findings if f.severity == "error")
     assert "bodies overlap" in msgs
@@ -170,7 +170,7 @@ def test_sch_readability_flags_overlap_and_offgrid(tmp_path):
 
 def test_sch_readability_flags_offpage(tmp_path):
     f = tmp_path / "oob.kicad_sch"
-    f.write_text(_sheet(_inst("R1", 1.27, 50.8)))   # x=1.27 < 12.7 margin → body off page
+    f.write_text(_sheet(_inst("R1", 1.27, 50.8)), encoding="utf-8")   # x=1.27 < 12.7 margin → body off page
     res = sch_readability.audit(f)
     assert any("outside usable page" in x.message for x in res.findings)
 
@@ -219,7 +219,7 @@ from kicad_bench.layout import dru_lint
 def test_dru_lint_clean(tmp_path):
     p = tmp_path / "ok.kicad_dru"
     p.write_text('(version 1)\n(rule "r" (constraint track_width (min 0.2mm)) '
-                 '(condition "A.NetName == \'X\'"))\n')
+                 '(condition "A.NetName == \'X\'"))\n', encoding="utf-8")
     res = dru_lint.lint(p)
     assert res.passed and res.n_errors == 0
 
@@ -228,7 +228,7 @@ def test_dru_lint_catches_errors(tmp_path):
     p = tmp_path / "bad.kicad_dru"
     # bad version (warn), unknown constraint (err), unknown severity (err), unbalanced (err)
     p.write_text('(version 2)\n(rule "r" (severity bogus) '
-                 '(constraint not_real (min 1mm))\n')
+                 '(constraint not_real (min 1mm))\n', encoding="utf-8")
     res = dru_lint.lint(p)
     assert not res.passed
     msgs = " ".join(f.message for f in res.findings)
@@ -238,7 +238,7 @@ def test_dru_lint_catches_errors(tmp_path):
 def test_dru_lint_netclass_advisory(tmp_path):
     p = tmp_path / "nc.kicad_dru"
     p.write_text('(version 1)\n(rule "r" (constraint clearance (min 1mm)) '
-                 '(condition "A.NetClass == \'Power\'"))\n')
+                 '(condition "A.NetClass == \'Power\'"))\n', encoding="utf-8")
     res = dru_lint.lint(p)
     assert res.passed  # advisory is a warning, not an error
     assert any("hasNetclass" in f.message for f in res.findings)
@@ -301,7 +301,7 @@ _SCH = """(kicad_sch
 
 def test_schparse_components(tmp_path):
     f = tmp_path / "x.kicad_sch"
-    f.write_text(_SCH)
+    f.write_text(_SCH, encoding="utf-8")
     comps = schparse.components(f)
     by_ref = {c["reference"]: c for c in comps}
     # lib_symbols template "C" and #PWR01 dropped; real designators kept (incl H1)
@@ -313,7 +313,7 @@ def test_schparse_components(tmp_path):
 
 def test_load_approved_includes_alternates(tmp_path):
     csvf = tmp_path / "approved_parts.csv"
-    csvf.write_text(_APPROVED_CSV)
+    csvf.write_text(_APPROVED_CSV, encoding="utf-8")
     approved = approved_parts.load_approved(csvf)
     assert "CL10B104KB8NNNC" in approved          # primary
     assert "GRM188R71H104KA93D" in approved        # alt_mpn_1
@@ -322,9 +322,9 @@ def test_load_approved_includes_alternates(tmp_path):
 
 def test_approved_parts_gate(tmp_path):
     f = tmp_path / "x.kicad_sch"
-    f.write_text(_SCH)
+    f.write_text(_SCH, encoding="utf-8")
     csvf = tmp_path / "approved_parts.csv"
-    csvf.write_text(_APPROVED_CSV)
+    csvf.write_text(_APPROVED_CSV, encoding="utf-8")
     comps = schparse.components(f)
     approved = approved_parts.load_approved(csvf)
 
@@ -341,9 +341,9 @@ def test_approved_parts_gate(tmp_path):
 
 def test_approved_parts_policy_knobs(tmp_path):
     f = tmp_path / "x.kicad_sch"
-    f.write_text(_SCH)
+    f.write_text(_SCH, encoding="utf-8")
     csvf = tmp_path / "approved_parts.csv"
-    csvf.write_text(_APPROVED_CSV)
+    csvf.write_text(_APPROVED_CSV, encoding="utf-8")
     comps = schparse.components(f)
     approved = approved_parts.load_approved(csvf)
 
@@ -363,9 +363,9 @@ def test_approved_parts_all_clean(tmp_path):
                    '  (symbol (lib_id "Device:C") (at 0 0 0)\n'
                    '    (property "Reference" "C1" (at 0 0 0))\n'
                    '    (property "Value" "100nF" (at 0 0 0))\n'
-                   '    (property "MPN" "CL10B104KB8NNNC" (at 0 0 0))))\n')
+                   '    (property "MPN" "CL10B104KB8NNNC" (at 0 0 0))))\n', encoding="utf-8")
     csvf = tmp_path / "approved_parts.csv"
-    csvf.write_text(_APPROVED_CSV)
+    csvf.write_text(_APPROVED_CSV, encoding="utf-8")
     res = approved_parts.check(schparse.components(sch),
                                approved_parts.load_approved(csvf),
                                allow_missing=False, unapproved="error")

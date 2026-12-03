@@ -70,7 +70,7 @@ def _pcb_drc(cfg: cfgmod.Config, res: Result, info: Result) -> None:
         res.info("no .kicad_pcb configured — DRC skipped")
         return
     # An un-laid-out board has no footprints placed; only run DRC if it has any.
-    text = cfg.pcb.read_text(errors="ignore")
+    text = cfg.pcb.read_text(errors="ignore", encoding="utf-8")
     if "(footprint " not in text:
         res.info("PCB has no placed footprints yet — DRC skipped (pre-layout)")
         return
@@ -127,7 +127,7 @@ def run(args) -> int:
     # 4. net-class coverage (info) — ACTUAL project assignment
     fab_cfg = None
     if cfg.fab_config and cfg.fab_config.exists():
-        fab_cfg = json.loads(cfg.fab_config.read_text())
+        fab_cfg = json.loads(cfg.fab_config.read_text(encoding="utf-8"))
     _, ncstats = netclass_coverage.analyze(sch, cfg, fab_cfg)
     msg = (f"net-class: {ncstats['n_assigned']}/{ncstats['n_total']} on a non-Default "
            f"class, {ncstats['n_default']} fall to Default")

@@ -155,7 +155,7 @@ def add_job(sp: StagePaths, label: str, cmd: list[str]) -> Path:
         "added": datetime.now().isoformat(timespec="seconds"),
     }
     path = sp.queue / f"{job['id']}.json"
-    path.write_text(json.dumps(job, indent=2))
+    path.write_text(json.dumps(job, indent=2), encoding="utf-8")
     return path
 
 
@@ -163,7 +163,7 @@ def queued_jobs(sp: StagePaths) -> list[dict]:
     out = []
     for p in sorted(glob.glob(str(sp.queue / "*.json"))):
         try:
-            out.append(json.loads(Path(p).read_text()))
+            out.append(json.loads(Path(p).read_text(encoding="utf-8")))
         except json.JSONDecodeError:
             pass
     return out
@@ -180,13 +180,13 @@ def _save_last_run(sp: StagePaths, results: list[dict]) -> None:
     sp.last_run.write_text(json.dumps({
         "finished": datetime.now().isoformat(timespec="seconds"),
         "results": results,
-    }, indent=2))
+    }, indent=2), encoding="utf-8")
 
 
 def _load_last_run(sp: StagePaths) -> dict | None:
     if sp.last_run.exists():
         try:
-            return json.loads(sp.last_run.read_text())
+            return json.loads(sp.last_run.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             return None
     return None
@@ -197,7 +197,7 @@ def drain_queue(sp: StagePaths) -> list[dict]:
     sp.ensure_dirs()
     results = []
     for p in sorted(glob.glob(str(sp.queue / "*.json"))):
-        job = json.loads(Path(p).read_text())
+        job = json.loads(Path(p).read_text(encoding="utf-8"))
         started = datetime.now().isoformat(timespec="seconds")
         try:
             cp = subprocess.run(job["cmd"], cwd=job.get("cwd", str(sp.root)),
@@ -214,7 +214,7 @@ def drain_queue(sp: StagePaths) -> list[dict]:
         results.append(res)
         # archive the job file (with its result) out of the live queue
         job["result"] = res
-        (sp.done / Path(p).name).write_text(json.dumps(job, indent=2))
+        (sp.done / Path(p).name).write_text(json.dumps(job, indent=2), encoding="utf-8")
         Path(p).unlink()
     if results:
         _save_last_run(sp, results)
@@ -229,7 +229,7 @@ def hook_add(sp: StagePaths, label: str, cmd: list[str]) -> Path:
             "cmd": cmd, "cwd": str(sp.root),
             "added": datetime.now().isoformat(timespec="seconds")}
     path = sp.hooks / f"{hook['id']}.json"
-    path.write_text(json.dumps(hook, indent=2))
+    path.write_text(json.dumps(hook, indent=2), encoding="utf-8")
     return path
 
 
@@ -237,7 +237,7 @@ def hooks_list(sp: StagePaths) -> list[dict]:
     out = []
     for p in sorted(glob.glob(str(sp.hooks / "*.json"))):
         try:
-            h = json.loads(Path(p).read_text())
+            h = json.loads(Path(p).read_text(encoding="utf-8"))
             h["_path"] = p
             out.append(h)
         except json.JSONDecodeError:
@@ -249,7 +249,7 @@ def hook_clear(sp: StagePaths, which: str = "all") -> int:
     hooks = glob.glob(str(sp.hooks / "*.json"))
     n = 0
     for p in hooks:
-        if which == "all" or Path(p).stem == which or which in Path(p).read_text():
+        if which == "all" or Path(p).stem == which or which in Path(p).read_text(encoding="utf-8"):
             Path(p).unlink()
             n += 1
     return n
@@ -274,14 +274,14 @@ def run_hooks(sp: StagePaths) -> list[dict]:
     if results:
         sp.hooks_last.write_text(json.dumps(
             {"finished": datetime.now().isoformat(timespec="seconds"),
-             "results": results}, indent=2))
+             "results": results}, indent=2), encoding="utf-8")
     return results
 
 
 def _load_hooks_last(sp: StagePaths) -> dict | None:
     if sp.hooks_last.exists():
         try:
-            return json.loads(sp.hooks_last.read_text())
+            return json.loads(sp.hooks_last.read_text(encoding="utf-8"))
         except json.JSONDecodeError:
             return None
     return None
@@ -410,14 +410,14 @@ color:var(--muted);font-size:11px;white-space:pre-wrap}}
 {hooks_html}
 <script>setTimeout(()=>location.reload(),2500)</script>
 </body></html>"""
-    sp.status_html.write_text(html)
+    sp.status_html.write_text(html, encoding="utf-8")
 
 
 # ── daemon ──────────────────────────────────────────────────────────────────
 def _read_pid(sp: StagePaths) -> int | None:
     if sp.pidfile.exists():
         try:
-            return int(sp.pidfile.read_text().strip())
+            return int(sp.pidfile.read_text(encoding="utf-8").strip())
         except ValueError:
             return None
     return None
@@ -439,7 +439,7 @@ def daemon(sp: StagePaths, grace: float, interval: float) -> int:
     if existing and existing != os.getpid() and _pid_alive(existing):
         print(f"daemon already running (pid {existing})")
         return 1
-    sp.pidfile.write_text(str(os.getpid()))
+    sp.pidfile.write_text(str(os.getpid()), encoding="utf-8")
     print(f"stage-runner daemon up (pid {os.getpid()}); grace={grace}s poll={interval}s")
     closed_since: float | None = None
     hooks_done = False          # hooks run once per closed episode; reset on reopen

@@ -217,7 +217,7 @@ def read_alternates(root: Path) -> dict[str, list[dict]]:
     Empty dict if absent/unreadable."""
     p = _alternates_path(root)
     try:
-        data = json.loads(p.read_text()) if p.is_file() else {}
+        data = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {}
     except (OSError, json.JSONDecodeError):
         return {}
     if not isinstance(data, dict):
@@ -246,7 +246,7 @@ def write_alternates(root: Path, key: str, alternates: list[dict]) -> dict[str, 
     text = json.dumps(data, indent=2, sort_keys=True) + "\n"
     fd, tmp = tempfile.mkstemp(dir=str(p.parent), suffix=".tmp")
     try:
-        with os.fdopen(fd, "w") as f:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
             f.write(text)
         os.replace(tmp, p)
     finally:

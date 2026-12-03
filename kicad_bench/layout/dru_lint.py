@@ -52,7 +52,7 @@ def _strip_comments(text: str) -> str:
 
 def lint(path: Path) -> Result:
     res = Result(f"DRU lint: {path.name}")
-    raw = path.read_text()
+    raw = path.read_text(encoding="utf-8")
     text = _strip_comments(raw)
 
     # version

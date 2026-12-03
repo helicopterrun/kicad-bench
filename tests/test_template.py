@@ -21,15 +21,15 @@ def _fake_template(root, name="2L_OSHpark_Template"):
         "sheets": [["u-1", "4L_OSHpark_Template"]],   # stale copy-paste artifact
         "net_settings": {"classes": [{"name": "Default"}]},
     }
-    (d / f"{name}.kicad_pro").write_text(json.dumps(pro, indent=2))
+    (d / f"{name}.kicad_pro").write_text(json.dumps(pro, indent=2), encoding="utf-8")
     (d / f"{name}.kicad_sch").write_text(
         f'(kicad_sch (generator_version "10.0")\n'
         f'  (symbol (instances (project "{name}" (path "/u-1"))))\n'
-        f'  (symbol (instances (project "{name}" (path "/u-2"))))\n)\n')
+        f'  (symbol (instances (project "{name}" (path "/u-2"))))\n)\n', encoding="utf-8")
     (d / f"{name}.kicad_pcb").write_text(
         f'(kicad_pcb (generator_version "10.0")\n'
         f'  (footprint (sheetfile "{name}.kicad_sch"))\n'
-        f'  (property (type default))\n)\n')
+        f'  (property (type default))\n)\n', encoding="utf-8")
     return d
 
 
@@ -52,14 +52,14 @@ def test_instantiate_renames_and_patches(tmp_path):
         assert (dest / f"main-board{ext}").is_file()
 
     # .kicad_pro name refs patched structurally (incl. the stale sheets artifact)
-    pro = json.loads((dest / "main-board.kicad_pro").read_text())
+    pro = json.loads((dest / "main-board.kicad_pro").read_text(encoding="utf-8"))
     assert pro["meta"]["filename"] == "main-board.kicad_pro"
     assert pro["schematic"]["top_level_sheets"][0] == {
         "filename": "main-board.kicad_sch", "name": "main-board", "uuid": "u-1"}
     assert pro["sheets"] == [["u-1", "main-board"]]
 
-    sch = (dest / "main-board.kicad_sch").read_text()
-    pcb = (dest / "main-board.kicad_pcb").read_text()
+    sch = (dest / "main-board.kicad_sch").read_text(encoding="utf-8")
+    pcb = (dest / "main-board.kicad_pcb").read_text(encoding="utf-8")
     assert sch.count('(project "main-board"') == 2
     assert '(sheetfile "main-board.kicad_sch")' in pcb
     # the anchored patch must NOT touch the `(type default)` token
@@ -67,7 +67,7 @@ def test_instantiate_renames_and_patches(tmp_path):
 
     # no stale template names anywhere
     for f in ("main-board.kicad_pro", "main-board.kicad_sch", "main-board.kicad_pcb"):
-        text = (dest / f).read_text()
+        text = (dest / f).read_text(encoding="utf-8")
         assert "2L_OSHpark_Template" not in text
         assert "4L_OSHpark_Template" not in text
 
@@ -77,7 +77,7 @@ def test_fp_lib_table_generated(tmp_path):
     dest = tmp_path / "b"
     r = tmpl.instantiate_template(td, dest, "b", validate=False)
     assert set(r["footprint_libs"]) == {"fiducials", "holes"}
-    table = (dest / "fp-lib-table").read_text()
+    table = (dest / "fp-lib-table").read_text(encoding="utf-8")
     assert "(version 7)" in table
     assert '${KIPRJMOD}/lib/fiducials.pretty' in table
     assert '${KIPRJMOD}/lib/mounting-holes/holes.pretty' in table

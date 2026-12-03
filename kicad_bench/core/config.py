@@ -56,7 +56,7 @@ def find_pointer(start: Path | None = None) -> Path | None:
         ptr = d / POINTER_NAME
         if not ptr.exists():
             continue
-        for line in ptr.read_text().splitlines():
+        for line in ptr.read_text(encoding="utf-8").splitlines():
             line = line.strip()
             if not line or line.startswith("#"):
                 continue
@@ -266,7 +266,7 @@ def _load_nets_from_file(path: Path) -> set[str]:
     if not path.exists():
         sys.exit(f"error: net source not found: {path}")
     if path.suffix == ".json":
-        cfg = json.loads(path.read_text())
+        cfg = json.loads(path.read_text(encoding="utf-8"))
         nets: set[str] = set()
         for group in cfg.get("nets", {}).values():
             nets |= set(group)
@@ -275,7 +275,7 @@ def _load_nets_from_file(path: Path) -> set[str]:
                 nets |= {f"{base}_P", f"{base}_N", f"{base}P", f"{base}N"}
         return nets
     # markdown / text: best-effort scan for UPPER_SNAKE tokens
-    return set(_NET_TOKEN.findall(path.read_text()))
+    return set(_NET_TOKEN.findall(path.read_text(encoding="utf-8")))
 
 
 def _parse_allow_rules(data: dict, config_path: Path) -> list[AllowRule]:
@@ -331,7 +331,7 @@ def _resolve_board(name: str, src: dict, root: Path, config_dir: Path,
     if exp:
         b.expected_nets_path = _resolve_path(config_dir, exp)
         if b.expected_nets_path.exists():
-            b.expected_nets = json.loads(b.expected_nets_path.read_text())
+            b.expected_nets = json.loads(b.expected_nets_path.read_text(encoding="utf-8"))
 
     if "config" in fab:
         b.fab_config = _resolve_path(root, fab["config"])
@@ -340,7 +340,7 @@ def _resolve_board(name: str, src: dict, root: Path, config_dir: Path,
 
 
 def load(config_path: Path) -> Config:
-    data = tomllib.loads(config_path.read_text())
+    data = tomllib.loads(config_path.read_text(encoding="utf-8"))
     config_dir = config_path.resolve().parent
     proj = data.get("project", {})
     # Project root defaults to the config's own directory, but a config kept in a

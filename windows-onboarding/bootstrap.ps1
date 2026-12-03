@@ -14,6 +14,9 @@
       * Claude Desktop  - the GUI app, wired with the kicad-sch-api MCP  (-SkipClaudeDesktop)
       * Claude Code     - the CLI, wired with the kb skills + kicad-sch-api MCP (-SkipClaudeCode)
       * kicad-bench     - the `kb` quality/DFM/lifecycle gate CLI, installed via pipx
+      * kicad-parts     - the `kp` parts library / BOM / Cockpit dashboard (same pipx venv as kb)
+      * ksir            - the `ksir` schematic compiler (same pipx venv as kb)
+      * kicad-design-blocks - the team's shared design-block library (register it in KiCad)
       * design-block-generator - the skill+tooling to make your OWN reusable blocks
 
     The AI plumbing is shared: the kicad-sch-api MCP server is registered for whichever
@@ -66,12 +69,15 @@ $ErrorActionPreference = 'Stop'
 $AnyClaude = -not ($SkipClaudeCode -and $SkipClaudeDesktop)
 
 # ---------------------------------------------------------------------------
-# Public tooling repos cloned over HTTPS. (Personal templates & the shared
-# design-block library are intentionally NOT here - they stay private. Each
-# coworker brings their own title block and design blocks; see the last step.)
+# Public tooling repos cloned over HTTPS (no SSH key needed). Personal templates
+# stay private: each coworker brings their own title block; see the last step.
+# kicad-ipc-plugin is deliberately left out: most of it needs KiCad 11.
 # ---------------------------------------------------------------------------
 $ToolRepos = @(
     @{ name = 'kicad-bench';            url = 'https://github.com/helicopterrun/kicad-bench.git' },
+    @{ name = 'kicad-parts';            url = 'https://github.com/helicopterrun/kicad-parts.git' },
+    @{ name = 'ksir';                   url = 'https://github.com/helicopterrun/ksir.git' },
+    @{ name = 'kicad-design-blocks';    url = 'https://github.com/helicopterrun/kicad-design-blocks.git' },
     @{ name = 'design-block-generator'; url = 'https://github.com/helicopterrun/design-block-generator.git' }
 )
 
@@ -82,6 +88,18 @@ function Warn($m) { Write-Host "  [!] $m"  -ForegroundColor Yellow }
 function Step($m) { Write-Host "`n=== $m ===" -ForegroundColor Magenta }
 function Die($m)  { Write-Host "  [X] $m" -ForegroundColor Red; exit 1 }
 function Have($c) { [bool](Get-Command $c -ErrorAction SilentlyContinue) }
+
+# Run a native command (git, pip, winget, claude ...) and return its output as plain
+# text, stderr included. Windows PowerShell 5.1 - the default `powershell` on a fresh
+# machine - turns every redirected stderr line into an error record, and with
+# $ErrorActionPreference = 'Stop' the first harmless "Cloning into ..." or pip
+# "[notice]" line would abort the whole script. Check $LASTEXITCODE afterwards.
+function Invoke-Native([scriptblock]$Block) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { & $Block 2>&1 | ForEach-Object { "$_" } }
+    finally { $ErrorActionPreference = $old }
+}
 
 # --- PATH helpers ----------------------------------------------------------
 function Update-SessionPath {
@@ -109,7 +127,7 @@ $script:PyExe = $null
 function Resolve-Python {
     foreach ($c in 'py', 'python', 'python3') {
         if (Have $c) {
-            try { $v = & $c -c "import sys;print('%d.%d'%sys.version_info[:2])" 2>$null } catch { $v = $null }
+            try { $v = Invoke-Native { & $c -c "import sys;print('%d.%d'%sys.version_info[:2])" } | Select-Object -Last 1 } catch { $v = $null }
             if ($v -match '^\d+\.\d+$') {
                 $p = $v.Split('.')
                 if ([int]$p[0] -gt 3 -or ([int]$p[0] -eq 3 -and [int]$p[1] -ge 11)) { $script:PyExe = $c; return }
@@ -154,14 +172,14 @@ function Ensure-Winget {
 
 function Winget-Installed($id) {
     if (-not (Have 'winget')) { return $false }
-    $out = winget list --id $id -e --accept-source-agreements 2>$null | Out-String
+    $out = Invoke-Native { winget list --id $id -e --accept-source-agreements } | Out-String
     return ($out -match [regex]::Escape($id))
 }
 
 function Install-Pkg($id, $presentCheck) {
     if (& $presentCheck) { Ok "$id already present - skipping"; return }
     Info "installing $id via winget (a UAC prompt may appear) ..."
-    winget install --id $id -e --source winget --accept-package-agreements --accept-source-agreements | Out-Host
+    Invoke-Native { winget install --id $id -e --source winget --accept-package-agreements --accept-source-agreements } | Out-Host
     Update-SessionPath
 }
 
@@ -243,14 +261,18 @@ else      { Warn "kicad-cli.exe not found - check that KiCad installed correctly
 # --- 3. clone / update the public tooling repos ---------------------------
 Step "3/8  Clone tooling repos -> $Workspace"
 New-Item -ItemType Directory -Force -Path $Workspace | Out-Null
+# core.longpaths: kicad-parts has file paths longer than Windows' 260-char default
+# limit, and without it the checkout fails half-way.
 function Sync-Repo($name, $url) {
     $dest = Join-Path $Workspace $name
     if (Test-Path (Join-Path $dest '.git')) {
         Info "updating $name ..."
-        git -C $dest pull --ff-only 2>&1 | Out-Host
+        Invoke-Native { git -C $dest config core.longpaths true } | Out-Null
+        Invoke-Native { git -C $dest pull --ff-only } | Out-Host
+        if ($LASTEXITCODE -ne 0) { Warn "could not update $name (local changes?) - continuing with the copy you have." }
     } else {
         Info "cloning $name ..."
-        git clone $url $dest 2>&1 | Out-Host
+        Invoke-Native { git clone -c core.longpaths=true $url $dest } | Out-Host
         if ($LASTEXITCODE -ne 0) {
             Warn "clone of $name failed - if this repo isn't public yet, ask the maintainer to publish it, then re-run."
         }
@@ -259,23 +281,41 @@ function Sync-Repo($name, $url) {
 foreach ($r in $ToolRepos) { Sync-Repo $r.name $r.url }
 
 # --- 4. kicad-bench (kb) via pipx -----------------------------------------
-Step "4/8  Install kicad-bench (the 'kb' CLI) via pipx"
-& $script:PyExe -m pip install --user --upgrade pip pipx 2>&1 | Out-Host
-& $script:PyExe -m pipx ensurepath 2>&1 | Out-Null
+Step "4/8  Install kb, kp and ksir via pipx"
+Invoke-Native { & $script:PyExe -m pip install --user --upgrade pip pipx } | Out-Host
+Invoke-Native { & $script:PyExe -m pipx ensurepath } | Out-Null
 Add-UserPath (Join-Path $HOME '.local\bin')
 Update-SessionPath
+
+# KiCad files and the parts catalog contain non-ASCII text (Ohm signs, Chinese
+# manufacturer names). Python on Windows otherwise reads files as cp1252 and crashes.
+[Environment]::SetEnvironmentVariable('PYTHONUTF8', '1', 'User')
+$env:PYTHONUTF8 = '1'
+Ok "PYTHONUTF8 = 1 (Python reads/writes files as UTF-8)"
 
 $kbPath = Join-Path $Workspace 'kicad-bench'
 if (Have 'kb') {
     Ok "kb already installed (editable install tracks your git pulls)"
 } elseif (Test-Path $kbPath) {
-    & $script:PyExe -m pipx install --editable $kbPath 2>&1 | Out-Host
+    Invoke-Native { & $script:PyExe -m pipx install --editable $kbPath } | Out-Host
 } else {
     Warn "kicad-bench repo not present - skipping kb install."
 }
-# release-prep / bom-assembly / datasheet BOM export read+write .xlsx via openpyxl;
-# add it into kb's isolated venv (matches the `xlsx` optional extra).
-try { & $script:PyExe -m pipx inject kicad-bench openpyxl 2>&1 | Out-Host } catch { Warn "openpyxl inject skipped (kb not installed yet)" }
+# kp and ksir import kicad_bench directly, so they must live in kb's venv, not their
+# own. --include-apps puts their `kp` / `ksir` commands on PATH next to `kb`.
+# openpyxl: release-prep / bom-assembly / datasheet BOM export read+write .xlsx.
+Invoke-Native { & $script:PyExe -m pipx inject kicad-bench openpyxl } | Out-Host
+$editable = @()
+foreach ($r in @(@{ n = 'kicad-parts'; spec = '[cockpit,sourcing]' }, @{ n = 'ksir'; spec = '' })) {
+    $p = Join-Path $Workspace $r.n
+    if (Test-Path $p) { $editable += "$p$($r.spec)" } else { Warn "$($r.n) repo not present - skipping it." }
+}
+if ($editable) {
+    # --force so a re-run repairs a half-finished earlier attempt.
+    Invoke-Native { & $script:PyExe -m pipx inject kicad-bench --include-apps --editable --force @editable } | Out-Host
+    if ($LASTEXITCODE -ne 0) { Warn "could not add kp/ksir into kb's venv - re-run the script; if it fails again, send the output above to the maintainer." }
+    else { Ok "kp and ksir installed alongside kb" }
+}
 Update-SessionPath
 
 # --- 5. Claude apps (Desktop + Code) via winget ---------------------------
@@ -291,7 +331,7 @@ if (-not $SkipClaudeCode) {
     # `npm i -g @anthropic-ai/claude-code`; that still works if you prefer it.)
     Install-Pkg 'Anthropic.ClaudeCode' { Have 'claude' }
     Update-SessionPath
-    if (Have 'claude') { Ok "Claude Code CLI: $((claude --version 2>$null) | Select-Object -First 1)" }
+    if (Have 'claude') { Ok "Claude Code CLI: $((Invoke-Native { claude --version }) | Select-Object -First 1)" }
     else { Warn "claude not on PATH in THIS window yet - it'll be there in a new terminal (or re-run to finish MCP wiring)." }
 } else {
     Info "Claude Code - skipped (-SkipClaudeCode)"
@@ -302,7 +342,7 @@ if ($AnyClaude) {
     Step "6/8  design-block generator deps + kicad-sch-api MCP"
     # kicad-sch-api must be importable by the SAME python that runs generate_block.py,
     # so use --user (a pipx-isolated install would NOT be importable by 'py').
-    & $script:PyExe -m pip install --user --upgrade kicad-sch-api jsonschema 2>&1 | Out-Host
+    Invoke-Native { & $script:PyExe -m pip install --user --upgrade kicad-sch-api jsonschema } | Out-Host
 
     $mcpExe = Find-McpExe
     if ($mcpExe) {
@@ -310,9 +350,9 @@ if ($AnyClaude) {
 
         # 6a. Claude Code - register at user scope via the CLI.
         if (-not $SkipClaudeCode -and (Have 'claude')) {
-            $existing = (claude mcp list 2>$null) -join "`n"
+            $existing = (Invoke-Native { claude mcp list }) -join "`n"
             if ($existing -match 'kicad-sch-api') { Ok "kicad-sch-api MCP already registered with Claude Code" }
-            else { claude mcp add --scope user kicad-sch-api -- "$mcpExe" 2>&1 | Out-Host; Ok "registered kicad-sch-api MCP with Claude Code (user scope)" }
+            else { Invoke-Native { claude mcp add --scope user kicad-sch-api -- "$mcpExe" } | Out-Host; Ok "registered kicad-sch-api MCP with Claude Code (user scope)" }
         } elseif (-not $SkipClaudeCode) {
             Warn "claude not on PATH yet - re-run in a new terminal to finish Claude Code MCP registration."
         }
@@ -448,17 +488,30 @@ if (Test-Path $dbTable) { Ok "KiCad already has a design-block-lib-table ($dbTab
 # --- verify ----------------------------------------------------------------
 Step "Verifying"
 $cli = Find-KicadCli
-if ($cli) { Ok ("kicad-cli " + ((& $cli version 2>$null) | Select-Object -First 1)) } else { Warn "kicad-cli not found" }
+if ($cli) { Ok ("kicad-cli " + ((Invoke-Native { & $cli version }) | Select-Object -First 1)) } else { Warn "kicad-cli not found" }
 
 if (Have 'kb') {
     Info "kb doctor:"
-    kb doctor 2>&1 | Out-Host
+    Invoke-Native { kb doctor } | Out-Host
 } else {
     Warn "kb is not on PATH in THIS window. Open a NEW terminal and run:  kb doctor"
 }
+if (Have 'kp') {
+    # Register the House symbol + footprint library in KiCad's global tables (idempotent,
+    # backs the table up first). KiCad creates its settings folder on first launch.
+    if (Test-Path (Join-Path $env:APPDATA 'kicad\10.0\sym-lib-table')) {
+        Invoke-Native { kp register-house } | Out-Host
+    } else {
+        Warn "Open KiCad once (then close it), and run:  kp register-house"
+    }
+    Info "kp doctor:"
+    Invoke-Native { kp doctor } | Out-Host
+} else {
+    Warn "kp is not on PATH in THIS window. Open a NEW terminal and run:  kp doctor"
+}
 
 if (-not $SkipClaudeCode) {
-    if (Have 'claude') { Ok ("claude " + ((claude --version 2>$null) | Select-Object -First 1)) }
+    if (Have 'claude') { Ok ("claude " + ((Invoke-Native { claude --version }) | Select-Object -First 1)) }
     else { Warn "claude not on PATH in this window - open a new terminal." }
 }
 if (-not $SkipClaudeDesktop) {
@@ -476,7 +529,7 @@ Write-Host " Your stack lives in:  $Workspace"
 Write-Host ""
 Write-Host " First steps:"
 Write-Host "   1. Open a new PowerShell window."
-Write-Host "   2. Confirm the gate works:        kb doctor"
+Write-Host "   2. Confirm the tools work:        kb doctor   and   kp doctor"
 Write-Host "   3. In KiCad, make a board: File > New Project from Template"
 Write-Host "      (KiCad's built-in templates, or your own in $myTpl)."
 Write-Host "   4. In the project folder, run the live dashboard:   kb sidecar"

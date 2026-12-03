@@ -20,7 +20,7 @@ BASE = """\
 
 def _b(tmp_path, text, name="b.kicad_pcb"):
     p = tmp_path / name
-    p.write_text(text)
+    p.write_text(text, encoding="utf-8")
     return pcbgeom.parse(p)
 
 
@@ -118,10 +118,10 @@ def _repo(tmp_path):
     git("config", "user.email", "t@t")
     git("config", "user.name", "t")
     board = tmp_path / "board.kicad_pcb"
-    board.write_text(BASE)
+    board.write_text(BASE, encoding="utf-8")
     git("add", "-A")
     git("commit", "-qm", "first")
-    board.write_text(BASE.replace("(at 10 10 0)", "(at 15 10 0)"))
+    board.write_text(BASE.replace("(at 10 10 0)", "(at 15 10 0)"), encoding="utf-8")
     git("add", "-A")
     git("commit", "-qm", "second")
     return tmp_path, board
@@ -130,13 +130,13 @@ def _repo(tmp_path):
 def test_blob_at_reads_history_without_touching_the_working_tree(tmp_path):
     """The anti-clobber guarantee: `git show` must leave uncommitted work alone."""
     root, board = _repo(tmp_path)
-    board.write_text(BASE.replace("(at 20 20 0)", "(at 99 99 0)"))   # uncommitted edit
-    before = board.read_text()
+    board.write_text(BASE.replace("(at 20 20 0)", "(at 99 99 0)"), encoding="utf-8")   # uncommitted edit
+    before = board.read_text(encoding="utf-8")
 
     old = board_diff.blob_at(root, "HEAD~1", "board.kicad_pcb")
     assert old is not None and b"(at 10 10 0)" in old
 
-    assert board.read_text() == before          # working tree untouched
+    assert board.read_text(encoding="utf-8") == before          # working tree untouched
     status = subprocess.run(["git", "-C", str(root), "status", "--porcelain"],
                             capture_output=True, text=True).stdout
     assert "board.kicad_pcb" in status          # the edit is still there, still dirty

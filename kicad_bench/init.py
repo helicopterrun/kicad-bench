@@ -193,7 +193,7 @@ def _write(path: Path, content: str, force: bool, made: list, skipped: list) -> 
         skipped.append(path)
         return
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(content)
+    path.write_text(content, encoding="utf-8")
     made.append(path)
 
 
@@ -235,8 +235,12 @@ def init_board(repo, *, name: str | None = None, config_dir: str | None = None,
                force, made, skipped)
 
     # Daemon units — sidecar (live dashboard) + stage (lock-aware queue).
+    # Windows has neither launchd nor systemd: write no units there, and run
+    # `kb sidecar` / `kp cockpit` in a terminal instead.
     cfgs = str(cfg_path)
-    if sys.platform == "darwin":
+    if sys.platform == "win32":
+        install_hint = ""
+    elif sys.platform == "darwin":
         units = repo / "tools" / "launchd"
         _write(units / f"com.kicadbench.{name}.sidecar.plist",
                _launchd_plist(f"com.kicadbench.{name}.sidecar",
@@ -307,6 +311,9 @@ def run(args) -> int:
     print("== next ==")
     print(f"  kb audit            # from inside {repo} (config auto-resolves via the pointer)")
     print(f"  kb sidecar          # live dashboard on http://127.0.0.1:8765")
-    print("  # fill in [contracts]/[fab] in the toml, then install the daemon units:")
-    print(r["install_hint"])
+    if r["install_hint"]:
+        print("  # fill in [contracts]/[fab] in the toml, then install the daemon units:")
+        print(r["install_hint"])
+    else:
+        print("  # fill in [contracts]/[fab] in the toml when you get to layout / fab")
     return 0

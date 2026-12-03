@@ -60,7 +60,7 @@ class Server:
             tmp.write_text(json.dumps({
                 "findings": self.session.findings,
                 "pages_read": sorted([list(p) for p in self.session.pages_read]),
-            }))
+            }), encoding="utf-8")
             tmp.replace(self.out_path)
         except OSError:
             pass

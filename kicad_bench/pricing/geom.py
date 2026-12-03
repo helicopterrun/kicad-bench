@@ -80,7 +80,7 @@ def _balanced_blocks(text: str, head: str):
 
 def board_outline_bbox(pcb_path: str | Path) -> BBox | None:
     """Bounding box of the Edge.Cuts outline, or None if no outline graphics are found."""
-    text = Path(pcb_path).read_text()
+    text = Path(pcb_path).read_text(encoding="utf-8")
     xs: list[float] = []
     ys: list[float] = []
     for h in _GR_HEADS:

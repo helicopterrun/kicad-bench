@@ -5,9 +5,12 @@ same toolchain we use on Mac/Linux. One PowerShell script installs everything �
 **both** the **Claude Desktop app** and **Claude Code** (the CLI), wired up the same way —
 the rest of this doc explains what you got and how to actually use it.
 
-> **TL;DR:** open PowerShell, run the bootstrap, open a new terminal, run `kb doctor`,
-> make a board from a template, and keep `kb sidecar` open while you route. Drive it with
-> Claude Desktop or Claude Code, whichever you like.
+> **TL;DR:** open PowerShell, run the bootstrap, open a new terminal, run `kb doctor` and
+> `kp doctor`, make a board from a template, and keep `kp cockpit` (or `kb sidecar`) open
+> while you work. Drive it with Claude Desktop or Claude Code, whichever you like.
+>
+> **New to KiCad?** After the bootstrap, read [FIRST-HOUR.md](FIRST-HOUR.md): KiCad
+> basics and the day-to-day loop, step by step.
 
 ---
 
@@ -18,6 +21,7 @@ Designing a board here is **four jobs**, and the AI is available in two flavors:
 | Tool | Job | You touch it… |
 |---|---|---|
 | **KiCad 10** | Draw the schematic, lay out the PCB. The actual EDA app. | …constantly — it's where the design lives. |
+| **`kp` (kicad-parts) + Cockpit** | The **parts library and dashboard**: search 22k stock symbols, build the House library and approved-parts catalog, build a BOM, and watch every board in one web page (`kp cockpit`). | …when you pick parts, and as a dashboard beside KiCad. |
 | **`kb` (kicad-bench)** | The **gate**. Read-only quality + DFM + lifecycle checks: ERC triage, netlist regressions, footprint resolution, net-class coverage, diff-pair length/skew, DRC, symbol style, release readiness, plus product scaffold/freeze. | …before every commit and while routing. |
 | **Your title block + design blocks** | Your own drawing sheet/branding, plus reusable subcircuits — ones you already have *or* ones you generate. | …when you start a board or drop in a known circuit. |
 | **Claude** — Desktop **and** Code | The AI assistant, wired with our "skills" + the `kicad-sch-api` MCP so it can drive `kb` and **generate design blocks** for you. | …whenever you want a second pair of hands. |
@@ -39,10 +43,9 @@ read-and-report. The only files it ever writes are regenerable outputs under `ou
 `releases/` dir). KiCad is the only thing that changes your `.kicad_sch` / `.kicad_pcb`. So
 you can run any `kb` command at any time without fear.
 
-> **Bring your own branding & blocks.** This kit deliberately ships *no* shared title
-> blocks or a shared design-block library — you use **your own**. The bootstrap prompts
-> you for a title block and scans for any design-block libraries you already have, and
-> the design-block generator lets you make new ones. Nothing proprietary is cloned.
+> **Bring your own branding.** This kit ships *no* shared title block; the bootstrap
+> prompts you for yours. It does clone the team's shared design-block library
+> (`kicad-design-blocks`), and the design-block generator lets you make new blocks.
 
 ---
 
@@ -99,14 +102,19 @@ updates and re-sync everything (skills, MCP config, deps).
 | **Claude Desktop** | winget `Anthropic.Claude` | The GUI app. *(skipped with `-SkipClaudeDesktop`)* |
 | **Claude Code** | winget `Anthropic.ClaudeCode` | The `claude` CLI — native install, **no Node needed**. *(skipped with `-SkipClaudeCode`)* |
 | `kb` (kicad-bench) | `pipx install --editable` | Isolated venv, on PATH, auto-tracks `git pull`. `openpyxl` injected for BOM/xlsx. |
+| `kp` (kicad-parts) + `ksir` | `pipx inject --include-apps --editable` into kb's venv | They import `kicad_bench`, so they share kb's venv. Includes the Cockpit web deps. |
+| `PYTHONUTF8=1` (user env var) | set by the script | KiCad files contain non-ASCII text (Ω, Chinese manufacturer names); this stops Python on Windows from misreading them. |
+| Git long paths | `-c core.longpaths=true` on clone | Some kicad-parts paths exceed Windows' 260-character limit. |
 | `kicad-sch-api` + `jsonschema` | `pip install --user` | Powers the design-block generator **and** the `kicad-sch-api` MCP server. |
 
 > **No more Node.** Earlier versions installed Node LTS just to `npm i -g` Claude Code.
 > The native winget package removes that dependency. (If you *prefer* the npm install, it
 > still works — install Node yourself and run `npm i -g @anthropic-ai/claude-code`.)
 
-**Repos cloned (both public):** `kicad-bench` and `design-block-generator` into your
-workspace (`%USERPROFILE%\kicad-stack\` by default).
+**Repos cloned (all public, over HTTPS, no SSH key needed):** `kicad-bench`,
+`kicad-parts`, `ksir`, `kicad-design-blocks` and `design-block-generator` into your
+workspace (`%USERPROFILE%\kicad-stack\` by default). `kicad-ipc-plugin` is left out on
+purpose: most of it needs KiCad 11.
 
 **Locations:**
 
@@ -188,11 +196,17 @@ This kit doesn't impose anyone else's branding or parts library. During bootstra
    kb audit          # runs every read-only check at once; start here
    kb commit-gate    # footprints + ERC triage + netlist regression -> one verdict
    ```
-4. **Lay out the PCB.** Keep the live dashboard open beside KiCad — it re-runs the audit
-   automatically every time you save the board:
+4. **Lay out the PCB.** Keep a live dashboard open beside KiCad — it re-runs the audit
+   automatically every time you save the board. Either the full Cockpit (all boards,
+   parts, BOM, review) or the simpler single-board sidecar:
    ```powershell
-   kb sidecar        # -> http://127.0.0.1:8765
+   kp cockpit --host 127.0.0.1   # -> http://127.0.0.1:8765  (run from anywhere)
+   kb sidecar                    # -> http://127.0.0.1:8765  (run in the project folder)
    ```
+   Both use port 8765, so run one at a time. The Cockpit prints a **mutation token** when
+   it starts; paste it when the page asks, to be allowed to make changes. Keep
+   `--host 127.0.0.1`: without it the Cockpit listens on your whole network and Windows
+   shows a firewall prompt.
 5. **Ship it.** When ERC/DRC are clean and the BOM has no unsourced rows:
    ```powershell
    kb release-prep            # checks readiness
@@ -313,6 +327,20 @@ winget installs don't auto-update the apps; refresh them with
 ---
 
 ## Troubleshooting
+
+**The bootstrap stopped with red `NativeCommandError` text** → You're running an old copy
+of the script. Re-download it (Option A above) and run it again; it's safe to re-run.
+
+**`kp` says "stock symbol dir not found" or "no KiCad config dir found"** → Run `kp doctor`.
+KiCad 10 must be installed and opened at least once (that creates
+`%APPDATA%\kicad\10.0`). If KiCad lives somewhere unusual, set `KICAD_SYMBOL_DIR` to its
+`share\kicad\symbols` folder.
+
+**`UnicodeDecodeError: 'charmap' codec can't decode`** → Open a new terminal (the
+bootstrap sets `PYTHONUTF8=1`, which only new terminals see), or re-run the bootstrap.
+
+**`Filename too long` from git** → `git config --global core.longpaths true`, then
+`git -C <repo> checkout -f HEAD`.
 
 **`kb` (or `claude`, `kicad-cli`) "is not recognized"** → You're in the terminal that was
 open *before* install. Open a **new** PowerShell window. (PATH changes only apply to new

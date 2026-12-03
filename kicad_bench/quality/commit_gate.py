@@ -74,7 +74,7 @@ def install_hook(cfg: cfgmod.Config) -> int:
         "# Installed by `kb commit-gate --install-hook`.\n"
         f'exec kb commit-gate --config "{cfg.path}"\n'
     )
-    hook.write_text(body)
+    hook.write_text(body, encoding="utf-8")
     hook.chmod(hook.stat().st_mode | stat.S_IEXEC | stat.S_IXGRP | stat.S_IXOTH)
     print(f"✓ installed pre-commit hook -> {hook}")
     return 0
