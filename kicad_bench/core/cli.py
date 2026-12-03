@@ -23,6 +23,58 @@ class KicadCliError(RuntimeError):
     pass
 
 
+POPPLER_HINT = ("winget install oschwartz10612.Poppler (Windows) / "
+                "apt-get install poppler-utils / brew install poppler")
+
+
+def _prepend_path(d: Path) -> None:
+    import os
+    os.environ["PATH"] = str(d) + os.pathsep + os.environ.get("PATH", "")
+
+
+def _windows_poppler_bin() -> Path | None:
+    """Poppler's bin dir on Windows when it isn't on PATH. winget installs it as a
+    portable zip under %LOCALAPPDATA%\\Microsoft\\WinGet\\Packages, which a terminal
+    opened earlier (or winget's link step) may not expose."""
+    import os
+    roots = [Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft" / "WinGet" / "Packages",
+             Path(os.environ.get("PROGRAMFILES", r"C:\Program Files"))]
+    for root in roots:
+        if not root.is_dir():
+            continue
+        for pkg in sorted(root.glob("*oppler*"), reverse=True):
+            for exe in sorted(pkg.rglob("pdftoppm.exe"), reverse=True):
+                if (exe.parent / "pdftotext.exe").is_file():
+                    return exe.parent
+    return None
+
+
+def ensure_on_path() -> None:
+    """Make the external tools findable even when they aren't on PATH, by prepending
+    their install folders to this process's PATH:
+
+    * kicad-cli, from the usual KiCad install folders. Covers a terminal opened before
+      KiCad was installed and GUI git clients running the commit hook with a bare PATH.
+    * poppler (pdftotext/pdftoppm) on Windows, from winget's package folder.
+
+    Every subprocess here (and in kp) then just works. No-op for anything found."""
+    import sys
+    if not shutil.which("kicad-cli"):
+        from .footprints import kicad_share_dirs
+        bins = [share.parent.parent / "bin" for share in kicad_share_dirs()]
+        if sys.platform == "darwin":
+            bins.append(Path("/Applications/KiCad/KiCad.app/Contents/MacOS"))
+        exe = "kicad-cli.exe" if sys.platform == "win32" else "kicad-cli"
+        for b in bins:
+            if (b / exe).is_file():
+                _prepend_path(b)
+                break
+    if sys.platform == "win32" and not shutil.which("pdftoppm"):
+        b = _windows_poppler_bin()
+        if b:
+            _prepend_path(b)
+
+
 def have_kicad_cli() -> bool:
     return shutil.which("kicad-cli") is not None
 

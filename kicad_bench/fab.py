@@ -70,7 +70,11 @@ class KicadCliBackend:
                 jobs.append((["kicad-cli", "pcb", "export", "step",
                               "--output", str(out_dir / f"{stem}.step"), pcb], "STEP"))
             if "pcb_pdf" in artifacts:
-                jobs.append((["kicad-cli", "pcb", "export", "pdf",
+                # KiCad 10 refuses a PCB PDF without --layers ("At least one layer must
+                # be specified"). One page per layer, board outline on every page.
+                jobs.append((["kicad-cli", "pcb", "export", "pdf", "--mode-multipage",
+                              "--layers", "F.Cu,B.Cu,F.Silkscreen,B.Silkscreen,F.Fab,B.Fab",
+                              "--common-layers", "Edge.Cuts",
                               "--output", str(out_dir / f"{stem}-pcb.pdf"), pcb], "PCB PDF"))
         if sch and "sch_pdf" in artifacts:
             jobs.append((["kicad-cli", "sch", "export", "pdf",

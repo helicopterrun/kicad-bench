@@ -36,7 +36,7 @@ def load_approved(csv_path: Path) -> set[str]:
     can carry human-readable section dividers.
     """
     approved: set[str] = set()
-    with csv_path.open(newline="") as f:
+    with csv_path.open(newline="", encoding="utf-8-sig") as f:  # -sig: Excel-saved CSVs
         for row in csv.DictReader(f):
             mpn_cell = (row.get("mpn") or "").strip()
             if not mpn_cell or mpn_cell.startswith("#"):

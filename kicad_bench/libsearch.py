@@ -7,7 +7,8 @@ FTS5 database, then queries it. Read-only on the libraries; the index lives in
 the user cache dir and rebuilds with --reindex.
 
 Sources indexed by default:
-  * KiCad's bundled libraries (macOS app bundle / standard Linux paths)
+  * KiCad's bundled libraries (found next to kicad-cli, or the usual install
+    location on Windows, macOS and Linux)
   * the workspace root this command is run inside (project + shared libs),
     skipping *-backups directories
 
@@ -24,11 +25,10 @@ import sqlite3
 import sys
 from pathlib import Path
 
-_SYSTEM_DIRS = [
-    Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/symbols"),
-    Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints"),
-    Path("/usr/share/kicad/symbols"), Path("/usr/share/kicad/footprints"),
-]
+def _system_dirs() -> list[Path]:
+    """KiCad's bundled symbol + footprint dirs on this OS (Windows, macOS, Linux)."""
+    from .core.footprints import system_footprint_dir, system_symbol_dir
+    return [d for d in (system_symbol_dir(), system_footprint_dir()) if d]
 
 _DB = Path.home() / ".cache" / "kicad-bench" / "libsearch.db"
 
@@ -75,7 +75,7 @@ def _iter_footprints(pretty: Path):
 
 
 def _source_dirs(extra: list[str]) -> list[Path]:
-    dirs = [d for d in _SYSTEM_DIRS if d.is_dir()]
+    dirs = [d for d in _system_dirs() if d.is_dir()]
     dirs.append(Path.cwd())
     dirs += [Path(e) for e in extra]
     return dirs

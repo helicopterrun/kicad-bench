@@ -13,21 +13,68 @@ from __future__ import annotations
 import difflib
 import os
 import platform
+import re
+import shutil
 from pathlib import Path
 
 
-def system_footprint_dir() -> Path | None:
-    env = os.environ.get("KICAD9_FOOTPRINT_DIR") or os.environ.get("KICAD_FOOTPRINT_DIR")
-    if env:
-        return Path(env)
+def _version_key(d: Path) -> tuple:
+    """Sort key so "10.0" > "9.0" (a plain string sort gets that wrong)."""
+    return tuple(int(n) for n in re.findall(r"\d+", d.name)) or (-1,)
+
+
+def kicad_share_dirs() -> list[Path]:
+    """Candidate KiCad data dirs (the ones holding symbols/ and footprints/), best
+    guess first: next to the kicad-cli on PATH, then this OS's install locations
+    (on Windows every Program Files\\KiCad\\<version>, newest first)."""
+    out: list[Path] = []
+    cli = shutil.which("kicad-cli")
+    if cli:  # <install>/bin/kicad-cli(.exe) -> <install>/share/kicad
+        out.append(Path(cli).resolve().parent.parent / "share" / "kicad")
     sysname = platform.system()
-    if sysname == "Darwin":
-        p = Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport/footprints")
-    elif sysname == "Windows":
-        p = Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "KiCad" / "10.0" / "share" / "kicad" / "footprints"
+    if sysname == "Windows":
+        root = Path(os.environ.get("PROGRAMFILES", r"C:\Program Files")) / "KiCad"
+        if root.is_dir():
+            vers = sorted((d for d in root.iterdir() if d.is_dir()), key=_version_key, reverse=True)
+            out += [v / "share" / "kicad" for v in vers]
+    elif sysname == "Darwin":
+        out.append(Path("/Applications/KiCad/KiCad.app/Contents/SharedSupport"))
     else:
-        p = Path("/usr/share/kicad/footprints")
-    return p if p.exists() else None
+        out += [Path("/usr/share/kicad"), Path("/usr/local/share/kicad")]
+    seen, uniq = set(), []
+    for p in out:
+        if p not in seen:
+            seen.add(p)
+            uniq.append(p)
+    return uniq
+
+
+def _env_dir(kind: str) -> Path | None:
+    """KiCad's own env vars (KICAD10_FOOTPRINT_DIR etc.), newest version first."""
+    for var in (f"KICAD10_{kind}_DIR", f"KICAD9_{kind}_DIR", f"KICAD_{kind}_DIR"):
+        if os.environ.get(var):
+            return Path(os.environ[var])
+    return None
+
+
+def system_footprint_dir() -> Path | None:
+    env = _env_dir("FOOTPRINT")
+    if env:
+        return env
+    for d in kicad_share_dirs():
+        if (d / "footprints").is_dir():
+            return d / "footprints"
+    return None
+
+
+def system_symbol_dir() -> Path | None:
+    env = _env_dir("SYMBOL")
+    if env:
+        return env
+    for d in kicad_share_dirs():
+        if (d / "symbols").is_dir():
+            return d / "symbols"
+    return None
 
 
 def resolve_path(fp: str, fp_libs: dict[str, Path], system: Path | None) -> Path | None:

@@ -180,9 +180,12 @@ GUI step by step.
 Things to try:
 
 - "Run the quality gate on this board and explain anything that failed."
-- "Find me an approved 3.3 V LDO and give me its symbol and footprint."
+- "Find me a 3.3 V LDO and give me its symbol and footprint."
 - "Make a design block for an AMS1117 3.3 V regulator."
 - "I'm new to KiCad. How do I add a ground plane on the bottom layer?"
+
+Not sure if something is possible? [CAPABILITIES.md](CAPABILITIES.md) lists what works
+now, what needs setting up first, and what isn't there.
 
 Claude reads files and runs the checks, but **you** make the changes in KiCad. If Claude
 offers to edit a `.kicad_sch` or `.kicad_pcb` directly, close that file in KiCad first.

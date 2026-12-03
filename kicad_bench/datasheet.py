@@ -33,8 +33,9 @@ provenance. Writes only ever land in `Datasheets/` (source) or the regenerable
   kb datasheet parts                      # BOM/work-list ⋈ datasheets (coverage view)
   kb datasheet pins ap2112k --package SOT25 --json  # DRAFT scaffold pin table (→ kp scaffold)
 
-`ingest`/`fetch` require poppler-utils (pdftotext/pdftoppm): apt-get install poppler-utils /
-brew install poppler. The cheap read commands (`search`, `figures`) do not.
+`ingest`/`fetch` require poppler (pdftotext/pdftoppm): `winget install
+oschwartz10612.Poppler` on Windows (the bootstrap does this), apt-get install poppler-utils,
+or brew install poppler. The cheap read commands (`search`, `figures`) do not.
 """
 from __future__ import annotations
 
@@ -79,8 +80,8 @@ SECTION_PATTERNS = {
 
 def _need(tool: str) -> None:
     if not shutil.which(tool):
-        sys.exit(f"error: '{tool}' not found — install poppler-utils "
-                 f"(apt-get install poppler-utils / brew install poppler)")
+        from .core.cli import POPPLER_HINT
+        sys.exit(f"error: '{tool}' not found — install poppler: {POPPLER_HINT}")
 
 
 def _norm(s: str) -> str:

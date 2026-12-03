@@ -11,6 +11,9 @@ the rest of this doc explains what you got and how to actually use it.
 >
 > **New to KiCad?** After the bootstrap, read [FIRST-HOUR.md](FIRST-HOUR.md): KiCad
 > basics and the day-to-day loop, step by step.
+>
+> **What can it do?** [CAPABILITIES.md](CAPABILITIES.md) lists what works on day one,
+> what needs extra setup (API keys, datasheets, fab rules), and what isn't there.
 
 ---
 
@@ -103,7 +106,8 @@ updates and re-sync everything (skills, MCP config, deps).
 |---|---|---|
 | KiCad 10 | winget `KiCad.KiCad` | The installer doesn't add `kicad-cli` to PATH — **the script does that for you.** |
 | Python 3.12 | winget `Python.Python.3.12` | Runs `kb` and the design-block generator. |
-| Git | winget `Git.Git` | For cloning/updating the repos. |
+| Git | winget `Git.Git` | For cloning/updating the repos. Asks for your commit name/email if git has none. |
+| Poppler | winget `oschwartz10612.Poppler` | PDF tools for datasheet search and page previews. Optional; `kb`/`kp` find it even if it isn't on PATH. |
 | **Claude Desktop** | winget `Anthropic.Claude` | The GUI app. *(skipped with `-SkipClaudeDesktop`)* |
 | **Claude Code** | winget `Anthropic.ClaudeCode` | The `claude` CLI — native install, **no Node needed**. *(skipped with `-SkipClaudeCode`)* |
 | `kb` (kicad-bench) | `pipx install --editable` | Isolated venv, on PATH, auto-tracks `git pull`. `openpyxl` injected for BOM/xlsx. |

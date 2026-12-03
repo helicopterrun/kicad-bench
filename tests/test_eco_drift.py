@@ -106,6 +106,15 @@ def test_unconnected_pseudo_nets_ignored():
     assert "unconnected" not in _msgs(res)
 
 
+def test_escaped_slash_in_net_name_matches():
+    """A label like "D0/RX" is "/D0{slash}RX" in the .kicad_pcb but "D0/RX" in the
+    schematic netlist: the same net, not a schematic-only + board-only pair."""
+    counts = dict(COUNTS, **{"D0/RX": ["J1.1", "U1.9"]})
+    pads = PADS + [("J1", "1", "/D0{slash}RX"), ("U1", "9", "/D0{slash}RX")]
+    res = eco_drift.crossref(counts, board(pads))
+    assert res.n_errors == 0, _msgs(res)
+
+
 def test_unlaid_out_board_skips_cleanly():
     res = eco_drift.crossref(COUNTS, board([]))
     assert res.n_errors == 0 and res.passed
