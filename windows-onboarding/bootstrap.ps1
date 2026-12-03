@@ -382,13 +382,14 @@ if ($AnyClaude) {
 if ($AnyClaude) {
     Step "7/8  Wire Claude skills"
 
-    # The four SKILL.md skills now live INSIDE the kicad-bench repo, plus the
-    # design-block-generator repo root. (Older setups only had two + design-blocks.)
+    # The SKILL.md skills live INSIDE the kicad-bench repo, plus the
+    # design-block-generator repo root. kicad-coach is the beginner-facing one.
     $skillMap = @(
         @{ link = 'kicad-quality-gate';     target = (Join-Path $Workspace 'kicad-bench\skills\kicad-quality-gate') },
         @{ link = 'kicad-layout-prep';      target = (Join-Path $Workspace 'kicad-bench\skills\kicad-layout-prep') },
         @{ link = 'kicad-product-workflow'; target = (Join-Path $Workspace 'kicad-bench\skills\kicad-product-workflow') },
         @{ link = 'kicad-symbol-style';     target = (Join-Path $Workspace 'kicad-bench\skills\kicad-symbol-style') },
+        @{ link = 'kicad-coach';            target = (Join-Path $Workspace 'kicad-bench\skills\kicad-coach') },
         @{ link = 'design-block-generator'; target = (Join-Path $Workspace 'design-block-generator') }
     )
 

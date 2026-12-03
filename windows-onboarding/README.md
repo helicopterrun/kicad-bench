@@ -76,6 +76,11 @@ cd <path-to>\kicad-bench\windows-onboarding
 powershell -ExecutionPolicy Bypass -File .\bootstrap.ps1
 ```
 
+**Option C — let Claude do it.** Install Claude Desktop, open its **Code** tab, and
+paste the prompt from [CLAUDE-SETUP-PROMPT.md](CLAUDE-SETUP-PROMPT.md). Claude runs the
+script, walks you through the few clicks only you can do, checks everything, and sets up
+your first board with you.
+
 Useful flags:
 
 ```powershell
@@ -121,8 +126,9 @@ purpose: most of it needs KiCad 11.
 - **Workspace:** `%USERPROFILE%\kicad-stack\` (or your `-Workspace`).
 - **Your templates:** `%USERPROFILE%\kicad-stack\my-templates\` — pointed to by the
   `KICAD_USER_TEMPLATE_DIR` env var. Drop your own project templates / drawing sheet here.
-- **Claude Code skills:** linked into `%USERPROFILE%\.claude\skills\` — `kicad-quality-gate`,
-  `kicad-layout-prep`, `kicad-product-workflow`, `kicad-symbol-style`, `design-block-generator`.
+- **Claude Code skills:** linked into `%USERPROFILE%\.claude\skills\` — `kicad-coach`,
+  `kicad-quality-gate`, `kicad-layout-prep`, `kicad-product-workflow`, `kicad-symbol-style`,
+  `design-block-generator`.
 - **Claude Desktop skill bundles:** `%USERPROFILE%\kicad-stack\claude-desktop-skills\*.zip`
   — the same skills, zipped for upload (Desktop can't read filesystem skills; see below).
 - **MCP (both surfaces):** `kicad-sch-api` registered at user scope for Claude Code
@@ -134,10 +140,10 @@ purpose: most of it needs KiCad 11.
 
 The two Claude surfaces load skills differently, so the script wires each the right way:
 
-- **Claude Code** loads **filesystem skills** — the script links our five skill folders
+- **Claude Code** loads **filesystem skills** — the script links our six skill folders
   into `%USERPROFILE%\.claude\skills\`. A `git pull` of the repo refreshes them
   automatically (they're junctions). Nothing else to do.
-- **Claude Desktop can't load filesystem skills.** Instead the script packages the four
+- **Claude Desktop can't load filesystem skills.** Instead the script packages the five
   in-repo skills as `.zip`s in `%USERPROFILE%\kicad-stack\claude-desktop-skills\`. Add them
   once via **Settings → Capabilities / Skills → add a skill**, and pick each `.zip`. (The
   exact menu label moves around between app versions; look under Settings for "Skills" or
@@ -296,6 +302,9 @@ Either way, Claude works the way it does on our other machines through these **s
   diff-pairs, release prep).
 - **`kicad-product-workflow`** — the product lifecycle: `kb scaffold` a new product, gate
   every board, `kb release-freeze` a release. *"Scaffold a new product called foo with two boards."*
+- **`kicad-coach`** — for anyone new to KiCad: Claude explains in plain words, runs
+  the checks for you, finds parts, and walks you through KiCad one click at a time.
+  *"Check my board and tell me what to fix first."*
 - **`kicad-symbol-style`** — the house style for how library symbols are drawn (the
   objective subset is enforced by `kb symbol-style`).
 - **`design-block-generator`** — turns a screenshot, a description, or an existing

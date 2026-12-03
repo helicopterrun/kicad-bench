@@ -173,7 +173,10 @@ house (JLCPCB etc.).
 
 ## Asking Claude
 
-In PowerShell, inside the project folder, run `claude` (the first time, type `/login`).
+Open Claude Desktop's **Code** tab with your board's folder selected, or run `claude` in
+PowerShell inside the project folder (the first time, type `/login`). The `kicad-coach`
+skill tells Claude you're new to KiCad, so it explains things and guides you through the
+GUI step by step.
 Things to try:
 
 - "Run the quality gate on this board and explain anything that failed."
